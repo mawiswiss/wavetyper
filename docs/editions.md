@@ -24,14 +24,14 @@ Pro.
 | Free | Pro |
 |---|---|
 | Transcription with every listed model and any model file | Word, Markdown and PDF export with speakers and timecodes |
-| New models and languages | A batch queue and watched folders |
-| Speed, such as the CoreML encoder | Custom vocabulary for names and terms |
-| Speaker detection, also within one track | Translation, by Whisper or a local language model |
-| Editor, player, search, history, transcribing again | Summaries, minutes and questions to a transcript, with a local language model |
-| Text, SRT and WebVTT export | An installer with preset models and settings for organisations |
-| Converting a Hugging Face model, a remote model list | |
-| The mobile app for iPhone and Android, see `docs/mobile.md` | |
-| Sending a recording from the phone to the desktop, see `docs/handover.md` | |
+| New models and languages | Word layouts for handing in: numbered lines, numbered turns, a commentary column |
+| Speed, such as the CoreML encoder | Names replaced in the exported copy |
+| Speaker detection, also within one track | A series of recordings, and a session made of several files |
+| Editor, player, search, history, transcribing again | A batch queue and watched folders |
+| Text, SRT and WebVTT export | Custom vocabulary for names and terms |
+| Converting a Hugging Face model, a remote model list | Translation, by Whisper or a local language model |
+| The mobile app for iPhone and Android, see `docs/mobile.md` | Summaries, minutes and questions to a transcript, with a local language model |
+| Sending a recording from the phone to the desktop, see `docs/handover.md` | Several keys in one purchase and an installer with preset models and settings, for institutes and organisations |
 
 ## In this repository
 
