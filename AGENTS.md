@@ -45,6 +45,9 @@ topic, no date prefixes, no generated trees.
   before adding a feature that uses more memory.
 - No model file is accepted without validation, see `validate.rs` and
   `docs/models.md`.
+- `docs/privacy.md` lists every connection the app and Lite make and
+  everything they keep. A change to either updates it in the same change,
+  because the website's privacy policy is written from it.
 - Pro features are not built in this repository. Public code reaches the
   private module only through the `pro` Cargo feature, and never with
   `--all-features`, which turns it on. `docs/editions.md` draws the

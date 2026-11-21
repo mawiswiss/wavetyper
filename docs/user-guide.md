@@ -260,6 +260,8 @@ you start, for four seconds on the first start or when you first open Models
 after a start, to measure how long a download would take, and at every start
 and once a day while open to ask GitHub for the newest version number, unless
 you turn that off under Updates in About.
+Every connection, and what the app keeps on the computer, is listed in
+`docs/privacy.md`.
 
 ## How long it takes
 
