@@ -429,7 +429,8 @@ export function webBackend(): Backend {
     confirm: async (message) => window.confirm(message),
     log: (level, message) => console[level](message),
     openUrl: async (url) => {
-      window.open(url, "_blank", "noopener");
+      if (url.startsWith("mailto:")) location.href = url;
+      else window.open(url, "_blank", "noopener");
     },
     appVersion: async () => __APP_VERSION__,
     diskSpace: async () => {

@@ -336,8 +336,8 @@ async fn measure_speed() -> Result<f64, String> {
 
 #[tauri::command]
 fn open_url(app: AppHandle, url: String) -> Result<(), String> {
-    if !url.starts_with("https://") {
-        return Err(format!("not opening {url}: only https links are allowed"));
+    if !url.starts_with("https://") && !url.starts_with("mailto:") {
+        return Err(format!("not opening {url}: only https and mailto links are allowed"));
     }
     app.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())
 }
