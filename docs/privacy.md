@@ -28,7 +28,8 @@ counts the key's computers. The licence server passes both on to Polar and logs
 neither. GitHub counts
 the downloads of each release file, and shows only the totals. The
 links in About and in the Pro dialog open in the person's browser, and only when
-clicked.
+clicked. "Send feedback" opens a new email to `hello@wavetyper.com` in the
+person's own mail app, which sends it only if they do.
 
 The app keeps its data in its app data folder, which Tauri names after the
 identifier `name.marcwieland.wavetyper`:

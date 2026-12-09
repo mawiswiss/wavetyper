@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { COMPANY, GITHUB, HOMEPAGE, PEOPLE, YEAR } from "../lib/about";
+import { COMPANY, feedbackMail, GITHUB, HOMEPAGE, PEOPLE, YEAR } from "../lib/about";
 import { DEVICE, FEATURES } from "../lib/ipc";
 import { usePro } from "../lib/pro";
 import type { UpdateState } from "../lib/update";
-import { Check, Close, Code, Globe, Mark, Monitor, User } from "./icons";
+import { Check, Close, Code, Globe, Mark, Monitor, Pencil, User } from "./icons";
 import { UpdateSection } from "./UpdateSection";
 
 type Props = {
@@ -92,6 +92,20 @@ export function AboutDialog(props: Props) {
           </section>
           <section className="about-part">
             <h3>About the app</h3>
+            <div className="fact">
+              <span className="fact-icon">
+                <Pencil size={20} />
+              </span>
+              <div>
+                <strong>Tell us what you think</strong>
+                <p>Missing something, or found a bug? Write to us. We read every message.</p>
+                <div className="actions">
+                  <button type="button" className="small" onClick={() => onOpenUrl(feedbackMail([FEATURES.lite && "Lite", v].filter(Boolean).join(" ")))}>
+                    <Pencil size={16} /> Send feedback
+                  </button>
+                </div>
+              </div>
+            </div>
             <div className="fact">
               <span className="fact-icon">
                 <Code size={20} />
