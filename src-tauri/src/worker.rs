@@ -2,6 +2,7 @@ use std::path::Path;
 
 use anyhow::Result;
 use engine::protocol::Event;
+use engine::recognizer::Runtime;
 use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
@@ -23,7 +24,19 @@ pub struct Language {
     name: String,
 }
 
-pub use imp::{Worker, audio_seconds, languages, peaks};
+pub use imp::{Worker, audio_seconds, peaks};
+
+pub async fn languages(app: &AppHandle) -> Result<Vec<Language>> {
+    let mut all: Vec<Language> = Vec::new();
+    for runtime in Runtime::ALL {
+        for language in imp::languages(app, runtime).await? {
+            if !all.iter().any(|l| l.code == language.code) {
+                all.push(language);
+            }
+        }
+    }
+    Ok(all)
+}
 
 /// Starts `wavetyper-engine` with the arguments of one of its commands, the command first.
 pub fn spawn(app: &AppHandle, engine_name: &str, args: Vec<String>) -> Result<(UnboundedReceiver<Output>, Worker)> {
@@ -102,8 +115,8 @@ mod imp {
         Ok(serde_json::from_slice(&output.stdout)?)
     }
 
-    pub async fn languages(app: &AppHandle) -> Result<Vec<Language>> {
-        let output = app.shell().sidecar(crate::cpu::engine())?.args(["languages"]).output().await?;
+    pub async fn languages(app: &AppHandle, runtime: Runtime) -> Result<Vec<Language>> {
+        let output = app.shell().sidecar(crate::cpu::engine())?.args(["languages", "--runtime", runtime.name()]).output().await?;
         if !output.status.success() {
             return Err(anyhow::anyhow!("Could not load languages from the transcription engine."));
         }
@@ -163,7 +176,7 @@ mod imp {
         tauri::async_runtime::spawn_blocking(move || engine::audio::peaks(&audio, buckets)).await?
     }
 
-    pub async fn languages(_: &AppHandle) -> Result<Vec<Language>> {
-        Ok(engine::transcribe::languages().into_iter().map(|(code, name)| Language { code, name }).collect())
+    pub async fn languages(_: &AppHandle, runtime: Runtime) -> Result<Vec<Language>> {
+        Ok(engine::recognizers::languages(runtime).into_iter().map(|(code, name)| Language { code, name }).collect())
     }
 }

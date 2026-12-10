@@ -7,12 +7,14 @@ use anyhow::{Result, anyhow};
 use clap::Parser;
 
 use crate::protocol::{Event, Heard, LoadPart, Step, Timings};
+use crate::recognizer::{Recognizer, rank_languages};
+use crate::recognizers::{self, whisper};
 use crate::speakers::{self, nemotron, sherpa};
-use crate::{audio, model_file, output, transcribe, windows, words};
+use crate::{audio, model_file, output, windows};
 
 #[derive(Parser, Debug)]
 pub struct TranscribeArgs {
-    /// A whisper.cpp model file (ggml-*.bin)
+    /// A model file. Its header decides the runtime, so far whisper.cpp (ggml-*.bin)
     #[arg(long)]
     pub model: PathBuf,
     /// Any audio file: m4a, mp3, wav, mp4, flac, ...
@@ -33,7 +35,7 @@ pub struct TranscribeArgs {
     /// Run on the CPU even when a GPU is available
     #[arg(long)]
     pub cpu: bool,
-    /// Line length in seconds as MIN-MAX: a line ends at the first pause after MIN, at the latest at MAX. Default 5-23, or 5-15 for Thai, Chinese, Japanese and other dense scripts
+    /// Line length in seconds as MIN-MAX: a line ends at the first pause after MIN, at the latest at MAX. Default from the runtime: for whisper.cpp 5-23, or 5-15 for Thai, Chinese, Japanese and other dense scripts
     #[arg(long, value_parser = parse_window)]
     pub window: Option<(f32, f32)>,
     /// Name each line's speaker in a recording with one audio track: auto, or the number of people
@@ -48,19 +50,19 @@ pub struct TranscribeArgs {
     /// sherpa only: standard, or fast for about a third of the time with somewhat rougher speaker changes
     #[arg(long, default_value = "standard", value_parser = ["standard", "fast"])]
     pub speaker_precision: String,
-    /// Beams to keep while decoding, 1 is greedy and fastest
-    #[arg(long, default_value_t = transcribe::Decoding::default().beam_size)]
+    /// whisper.cpp only: beams to keep while decoding, 1 is greedy and fastest
+    #[arg(long, default_value_t = whisper::Decoding::default().beam_size)]
     pub beam_size: usize,
-    /// Temperature step of the retry when a window decodes badly, 0 disables retries
-    #[arg(long, default_value_t = transcribe::Decoding::default().temperature_inc)]
+    /// whisper.cpp only: temperature step of the retry when a window decodes badly, 0 disables retries
+    #[arg(long, default_value_t = whisper::Decoding::default().temperature_inc)]
     pub temperature_inc: f32,
-    /// A window whose token entropy is below this is retried (loop detection)
-    #[arg(long, default_value_t = transcribe::Decoding::default().entropy_thold)]
+    /// whisper.cpp only: a window whose token entropy is below this is retried (loop detection)
+    #[arg(long, default_value_t = whisper::Decoding::default().entropy_thold)]
     pub entropy_thold: f32,
-    /// A window whose average log probability is below this is retried
-    #[arg(long, default_value_t = transcribe::Decoding::default().logprob_thold)]
+    /// whisper.cpp only: a window whose average log probability is below this is retried
+    #[arg(long, default_value_t = whisper::Decoding::default().logprob_thold)]
     pub logprob_thold: f32,
-    /// Encode only as much of the 30 s input as each line needs. Faster, mostly on the CPU
+    /// whisper.cpp only: encode only as much of the 30 s input as each line needs. Faster, mostly on the CPU
     #[arg(long)]
     pub fit_encoder: bool,
 }
@@ -115,7 +117,7 @@ pub fn transcribe(args: &TranscribeArgs, emit: &mut dyn FnMut(&Event), stop: &Ar
         &args.output,
         !args.no_timestamps,
         &args.language,
-        args.threads.unwrap_or_else(transcribe::default_threads),
+        args.threads.unwrap_or_else(default_threads),
         !args.cpu,
         args.window,
         args.speakers.zip(args.speaker_models.as_deref()).map(|(count, folder)| SpeakerSetup {
@@ -124,7 +126,7 @@ pub fn transcribe(args: &TranscribeArgs, emit: &mut dyn FnMut(&Event), stop: &Ar
             folder,
             window_shift: if args.speaker_precision == "fast" { sherpa::FAST_WINDOW_SHIFT } else { sherpa::WINDOW_SHIFT },
         }),
-        transcribe::Decoding {
+        whisper::Decoding {
             beam_size: args.beam_size,
             temperature_inc: args.temperature_inc,
             entropy_thold: args.entropy_thold,
@@ -142,6 +144,15 @@ pub fn transcribe(args: &TranscribeArgs, emit: &mut dyn FnMut(&Event), stop: &Ar
     result
 }
 
+pub fn default_threads() -> usize {
+    threads_for(num_cpus::get_physical())
+}
+
+// The engine runs at below-normal priority, so a small CPU can give it every core.
+fn threads_for(physical: usize) -> usize {
+    if physical <= 4 { physical.max(1) } else { physical - 1 }
+}
+
 fn running(stop: &AtomicBool) -> Result<()> {
     if stop.load(Ordering::Relaxed) { Err(anyhow!("the transcription was stopped")) } else { Ok(()) }
 }
@@ -157,7 +168,7 @@ fn run(
     use_gpu: bool,
     window: Option<(f32, f32)>,
     detection: Option<SpeakerSetup>,
-    decoding: transcribe::Decoding,
+    decoding: whisper::Decoding,
     emit: &mut dyn FnMut(&Event),
     stop: &Arc<AtomicBool>,
 ) -> Result<()> {
@@ -166,7 +177,11 @@ fn run(
     if !audio_path.is_file() {
         return Err(anyhow!("{} not found", audio_path.display()));
     }
-    model_file::inspect(model).map_err(|e| anyhow!("{} is {e}", model.display()))?;
+    let runtime = model_file::inspect(model).map_err(|e| anyhow!("{} is {e}", model.display()))?.runtime;
+    let capabilities = runtime.capabilities();
+    if language == "auto" && !capabilities.language_detection {
+        return Err(anyhow!("this model cannot tell which language is spoken, so choose the recording's language"));
+    }
 
     emit(&Event::Step { step: Step::Decode });
     let phase = Instant::now();
@@ -223,28 +238,27 @@ fn run(
 
     emit(&Event::Step { step: Step::Load });
     let phase = Instant::now();
-    let mut engine = transcribe::Engine::load(model, threads, use_gpu)?;
-    emit(&Event::Loading { part: LoadPart::Device });
-    engine.decoding = decoding;
-    engine.stop = Some(stop.clone());
-    let mut state = engine.state()?;
+    let settings = recognizers::Settings { threads, use_gpu: use_gpu && capabilities.gpu, stop: stop.clone(), whisper: decoding };
+    let mut engine = recognizers::load(runtime, model, settings, &mut || emit(&Event::Loading { part: LoadPart::Device }))?;
     running(stop)?;
     let (language, heard) = if !engine.is_multilingual() {
         ("en".to_string(), Vec::new())
+    } else if !capabilities.language_detection {
+        (language.to_string(), Vec::new())
     } else {
         let probe = windows::split_tracks(&tracks, windows::PROBE_MIN_SECONDS, windows::PROBE_MAX_SECONDS);
         if language == "auto" {
-            let heard = detect(&engine, &mut state, &tracks, &probe, emit)?;
+            let heard = detect(engine.as_mut(), &tracks, &probe, emit)?;
             (heard.first().map_or_else(|| "en".to_string(), |h| h.code.clone()), heard)
         } else {
-            let heard = detect(&engine, &mut state, &tracks, &probe, emit).unwrap_or_else(|error| {
+            let heard = detect(engine.as_mut(), &tracks, &probe, emit).unwrap_or_else(|error| {
                 log::warn!("could not detect the spoken language: {error:#}");
                 Vec::new()
             });
             (language.to_string(), heard)
         }
     };
-    let (min_window, max_window) = window.unwrap_or_else(|| windows::bounds_for(&language));
+    let (min_window, max_window) = window.unwrap_or_else(|| engine.line_bounds(&language));
     let segments: Vec<(usize, Option<usize>, windows::Window)> = match &turns {
         Some(turns) => {
             let lines: Vec<windows::Window> = windows::split_tracks(&tracks, min_window, max_window).into_iter().map(|(_, w)| w).collect();
@@ -259,8 +273,8 @@ fn run(
             .collect(),
     };
     emit(&Event::Model {
-        device: engine.device.to_string(),
-        device_name: engine.device_name.clone(),
+        device: engine.device().to_string(),
+        device_name: engine.device_name().map(str::to_string),
         threads,
         language: language.clone(),
         windows: segments.len(),
@@ -274,7 +288,7 @@ fn run(
     for (done, (track, speaker, window)) in segments.iter().enumerate() {
         running(stop)?;
         let phase = Instant::now();
-        let decoded = engine.transcribe(&mut state, &tracks[*track][window.start..window.end], &language);
+        let decoded = engine.transcribe(&tracks[*track][window.start..window.end], &language, window.start_seconds(), window.end_seconds());
         running(stop)?;
         let decoded = decoded?;
         let text = decoded.text;
@@ -284,7 +298,7 @@ fn run(
             end: window.end_seconds(),
             text: text.clone(),
             speaker: *speaker,
-            words: words::group(&decoded.tokens, window.start_seconds(), window.end_seconds()),
+            words: decoded.words,
         });
         let phase = Instant::now();
         writer.append(window, speaker.and_then(|s| speakers.get(s)).map(String::as_str), &text)?;
@@ -311,8 +325,7 @@ fn run(
 }
 
 fn detect(
-    engine: &transcribe::Engine,
-    state: &mut whisper_rs::WhisperState,
+    engine: &mut dyn Recognizer,
     tracks: &[Vec<f32>],
     segments: &[(usize, windows::Window)],
     emit: &mut dyn FnMut(&Event),
@@ -320,9 +333,9 @@ fn detect(
     let mut probes = Vec::new();
     for (track, window) in segments.iter().take(3) {
         emit(&Event::Loading { part: LoadPart::Language });
-        probes.push(engine.language_probabilities(state, &tracks[*track][window.start..window.end])?);
+        probes.push(engine.detect_language(&tracks[*track][window.start..window.end])?);
     }
-    Ok(transcribe::rank_languages(&probes, 3)
+    Ok(rank_languages(&probes, 3)
         .into_iter()
         .map(|(code, probability)| Heard { code, probability })
         .collect())
@@ -339,6 +352,14 @@ mod tests {
         assert!(args.no_timestamps && args.cpu && args.fit_encoder);
         assert!(args.speakers.is_none());
         assert!(TranscribeArgs::try_parse_from(["transcribe", "--model", "m.bin", "--audio", "a.m4a", "--output", "o.txt", "--speakers", "auto"]).is_err());
+    }
+
+    #[test]
+    fn small_cpus_use_every_core_and_larger_ones_leave_one() {
+        assert_eq!(threads_for(0), 1);
+        assert_eq!(threads_for(2), 2);
+        assert_eq!(threads_for(4), 4);
+        assert_eq!(threads_for(6), 5);
     }
 
     #[test]

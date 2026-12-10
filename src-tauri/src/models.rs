@@ -6,6 +6,7 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, anyhow};
+use engine::recognizer::{Capabilities, Runtime};
 use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -62,6 +63,8 @@ pub struct ModelEntry {
     pub source: Option<String>,
     #[serde(default)]
     pub license: Option<String>,
+    #[serde(default)]
+    pub runtime: Runtime,
 }
 
 impl ModelEntry {
@@ -79,6 +82,7 @@ pub struct ModelStatus {
     pub label: Option<String>,
     pub custom: bool,
     pub linked: bool,
+    pub capabilities: Capabilities,
     /// Why the model failed on this computer. Automatic prefers other models until a run with it finishes.
     pub too_heavy: Option<String>,
 }
@@ -121,6 +125,7 @@ impl Models {
                 let path = self.dir.join(&entry.file);
                 let installed = path.is_file();
                 ModelStatus {
+                    capabilities: entry.runtime.capabilities(),
                     label: installed.then(|| engine::model_file::inspect(&path).ok().map(|i| i.label())).flatten(),
                     installed,
                     path: installed.then(|| path.to_string_lossy().into_owned()),
@@ -392,6 +397,7 @@ fn estimated_ram(size: u64, architecture: &str, quantization: &str, registry: &[
 
 fn linked_entry(link: &Link, registry: &[ModelEntry]) -> ModelStatus {
     let info = engine::model_file::inspect(&link.path).ok();
+    let runtime = info.as_ref().map(|i| i.runtime).unwrap_or_default();
     let size = link.path.metadata().map(|m| m.len()).unwrap_or(0);
     let installed = info.is_some();
     ModelStatus {
@@ -416,12 +422,14 @@ fn linked_entry(link: &Link, registry: &[ModelEntry]) -> ModelStatus {
             quantization: info.as_ref().map(|i| i.quantization.clone()),
             source: None,
             license: None,
+            runtime,
         },
         installed,
         path: installed.then(|| link.path.to_string_lossy().into_owned()),
         label: info.map(|i| i.label()),
         custom: true,
         linked: true,
+        capabilities: runtime.capabilities(),
         too_heavy: None,
     }
 }
@@ -449,12 +457,14 @@ fn custom_entry(path: &Path, registry: &[ModelEntry]) -> Option<ModelStatus> {
             quantization: Some(info.quantization.clone()),
             source: None,
             license: None,
+            runtime: info.runtime,
         },
         installed: true,
         path: Some(path.to_string_lossy().into_owned()),
         label: Some(info.label()),
         custom: true,
         linked: false,
+        capabilities: info.runtime.capabilities(),
         too_heavy: None,
     })
 }
@@ -602,6 +612,8 @@ mod tests {
         let linked = models.link(&file).unwrap();
         assert!(linked.linked && linked.custom && linked.installed);
         assert_eq!(linked.entry.name, "my-thai-q8_0");
+        assert_eq!(linked.entry.runtime, Runtime::Whisper);
+        assert_eq!(linked.capabilities, Runtime::Whisper.capabilities());
         assert_eq!(models.link(&file).unwrap().entry.id, linked.entry.id);
         assert_eq!(models.links().unwrap().len(), 1);
         assert!(models.delete(&linked.entry.id).unwrap_err().to_string().contains("unlinked, not deleted"));
@@ -631,6 +643,7 @@ mod tests {
             assert!(entry.size_bytes > 0, "{} has no size", entry.id);
             assert!(entry.ram_gb > 0.0, "{} has no memory need", entry.id);
             assert!(entry.file.starts_with("ggml-"), "{} file name", entry.id);
+            assert_eq!(entry.runtime, Runtime::Whisper, "{} runtime", entry.id);
         }
     }
 

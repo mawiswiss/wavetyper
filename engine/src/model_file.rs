@@ -5,11 +5,14 @@ use std::path::Path;
 use anyhow::{Result, bail};
 use serde::Serialize;
 
+use crate::recognizer::Runtime;
+
 const GGML_MAGIC: u32 = 0x67676d6c;
 const HEADER_LEN: usize = 4 + 11 * 4;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ModelInfo {
+    pub runtime: Runtime,
     pub architecture: String,
     pub quantization: String,
     pub multilingual: bool,
@@ -85,6 +88,7 @@ pub fn parse(header: &[u8]) -> Result<ModelInfo> {
         }
     }
     Ok(ModelInfo {
+        runtime: Runtime::Whisper,
         architecture,
         quantization: quantization.to_string(),
         multilingual: n_vocab >= 51865,
@@ -132,6 +136,7 @@ mod tests {
     fn recognises_large_v3_turbo_q8() {
         let info = parse(&header(51866, 1280, 32, 4, 128, 2007)).unwrap();
         assert_eq!(info.label(), "large-v3-turbo, q8_0");
+        assert_eq!(info.runtime, Runtime::Whisper);
         assert!(info.multilingual);
     }
 

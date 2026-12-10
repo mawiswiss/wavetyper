@@ -4,6 +4,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use anyhow::{Result, anyhow};
 use engine::protocol::{Event, Heard, LoadPart, Step, Timings};
+use engine::recognizer::Runtime;
 use engine::speakers::Backend;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
@@ -266,9 +267,10 @@ pub async fn start(app: &AppHandle, request: Request<'_>) -> Result<()> {
             args.extend(["--speaker-precision".into(), "fast".into()]);
         }
     }
+    let capabilities = entry.runtime.capabilities();
     #[cfg(any(windows, target_os = "linux"))]
     let engine_name = {
-        if crate::gpu::device(app).await.is_some_and(|gpu| guard::can_use_gpu(gpu.free_bytes, entry.ram_bytes())) {
+        if capabilities.gpu && crate::gpu::device(app).await.is_some_and(|gpu| guard::can_use_gpu(gpu.free_bytes, entry.ram_bytes())) {
             "wavetyper-engine-vulkan"
         } else {
             crate::cpu::engine()
@@ -276,14 +278,20 @@ pub async fn start(app: &AppHandle, request: Request<'_>) -> Result<()> {
     };
     #[cfg(not(any(windows, target_os = "linux")))]
     let engine_name = crate::cpu::engine();
-    let metal = cfg!(any(target_os = "macos", all(target_os = "ios", not(target_abi = "sim"))));
+    let metal = capabilities.gpu && cfg!(any(target_os = "macos", all(target_os = "ios", not(target_abi = "sim"))));
+    if !capabilities.gpu {
+        args.push("--cpu".into());
+    }
+    let fit_encoder = entry.runtime == Runtime::Whisper;
     let mut retry_args = args.clone();
     if metal {
         retry_args.push("--cpu".into());
     }
-    retry_args.push("--fit-encoder".into());
+    if fit_encoder {
+        retry_args.push("--fit-encoder".into());
+    }
     let mut gpu_attempt = metal || engine_name == "wavetyper-engine-vulkan";
-    if !gpu_attempt {
+    if !gpu_attempt && fit_encoder {
         args.push("--fit-encoder".into());
     }
     let backend = if metal { "Metal" } else { "Vulkan" };

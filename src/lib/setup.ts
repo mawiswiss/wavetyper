@@ -233,8 +233,18 @@ export function setupLanguages(models: ModelStatus[], languages: Language[]): La
   return [{ value: SEVERAL.code, label: "Several languages" }, ...withEveryLanguage(own, languages)];
 }
 
-export function runLanguages(models: ModelStatus[], languages: Language[]): LanguageOption[] {
-  return [{ value: "auto", label: DETECTED }, ...withEveryLanguage(variants(models, languages, () => true), languages)];
+export function runLanguages(models: ModelStatus[], languages: Language[], detects = true): LanguageOption[] {
+  const own = withEveryLanguage(variants(models, languages, () => true), languages);
+  return detects ? [{ value: "auto", label: DETECTED }, ...own] : own;
+}
+
+export function detectsLanguage(model: ModelStatus | null): boolean {
+  return model?.capabilities.language_detection ?? true;
+}
+
+export function undetectedLanguage(model: ModelStatus): string {
+  const code = model.languages.find((l) => l !== "all");
+  return code ? languageKey({ code, variant: model.language_name ?? null }) : "en";
 }
 
 export function withSelectedLanguage(options: LanguageOption[], key: string, languages: Language[]): LanguageOption[] {

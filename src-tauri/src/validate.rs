@@ -15,6 +15,15 @@ pub fn check(path: &Path, entry: Option<&ModelEntry>) -> Result<ModelInfo, Strin
     let Some(entry) = entry else {
         return Ok(info);
     };
+    if info.runtime != entry.runtime {
+        return Err(format!(
+            "This is not the {} model file: it is a {} model, and {} needs a {} model.",
+            entry.name,
+            info.runtime.name(),
+            entry.name,
+            entry.runtime.name()
+        ));
+    }
     let size = path.metadata().map_err(|e| e.to_string())?.len();
     let wrong = |what: &str| {
         format!(

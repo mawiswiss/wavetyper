@@ -70,7 +70,7 @@ a mobile tab does not get (`docs/browser.md`).
 - **Left out on phones** (`FEATURES.mobile` in `src/lib/ipc.ts`): updates,
   the CPU and RAM footer, adding model files and showing folders.
 - **The iOS Simulator runs on the CPU.** Its Metal driver ends the app when
-  whisper.cpp uploads a model (`IOS_SIMULATOR` in `engine/src/transcribe.rs`).
+  whisper.cpp uploads a model (`IOS_SIMULATOR` in `engine/src/recognizers/whisper.rs`).
   A real iPhone uses Metal.
 - **Downloads on Android** trust Mozilla's root certificates bundled in the
   app (`webpki-root-certs`), because reqwest's platform verifier needs a JNI

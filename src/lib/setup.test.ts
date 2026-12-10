@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agreed, betterDownload, defaultModel, downloadOrder, fittingDownload, fittingInstalled, leftovers, missingBytes, modelFor, parseLanguage, recommend, runLanguages, setupChanges, setupLanguages, smallerModel, wanted, wantedBackend, withSelectedLanguage, type Resources, type Setup } from "./setup";
+import { agreed, betterDownload, defaultModel, downloadOrder, fittingDownload, fittingInstalled, leftovers, missingBytes, modelFor, parseLanguage, recommend, runLanguages, setupChanges, setupLanguages, detectsLanguage, undetectedLanguage, smallerModel, wanted, wantedBackend, withSelectedLanguage, type Resources, type Setup } from "./setup";
 import type { Gpu, ModelStatus, SpeakerDetection } from "./types";
 
 const GIB = 2 ** 30;
@@ -8,7 +8,7 @@ function model(id: string, languages: string[], setups: string[] | null, extra: 
   return {
     id, name: id, languages, language_name: null, setups, recommended: "", file: `ggml-${id}.bin`, size_bytes: GIB, sha256: null, ram_gb: 1,
     url: "https://example.invalid", architecture: null, quantization: null, source: null, license: null, installed: false, path: null, label: null,
-    custom: false, linked: false, ...extra,
+    custom: false, linked: false, runtime: "whisper", capabilities: { word_times: true, language_detection: true, gpu: true }, ...extra,
   };
 }
 
@@ -245,6 +245,16 @@ describe("languages", () => {
 
   it("offers detection first, then every language once, its variants included", () => {
     expect(runLanguages(models, whisper).map((o) => o.value)).toEqual(["auto", "en", "de", "it", "de|Swiss German", "th"]);
+  });
+
+  it("leaves out detection for a model that cannot tell the language", () => {
+    const limited = { word_times: false, language_detection: false, gpu: false };
+    expect(runLanguages(models, whisper, false).map((o) => o.value)).toEqual(["en", "de", "it", "de|Swiss German", "th"]);
+    expect(detectsLanguage(models[0])).toBe(true);
+    expect(detectsLanguage(model("other", ["all"], null, { capabilities: limited }))).toBe(false);
+    expect(detectsLanguage(null)).toBe(true);
+    expect(undetectedLanguage(model("swiss", ["de"], null, { language_name: "Swiss German", capabilities: limited }))).toBe("de|Swiss German");
+    expect(undetectedLanguage(model("other", ["all"], null, { capabilities: limited }))).toBe("en");
   });
 
   it("keeps an unlisted saved language visible", () => {

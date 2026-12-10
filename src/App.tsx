@@ -35,7 +35,7 @@ import { askedForSupport, countFromHistory, countOne, shouldAskForSupport } from
 import { colorsOf, parseTranscript, withTimes, type Transcript } from "./lib/transcript";
 import { applyTheme } from "./lib/theme";
 import { quietCheckAllowed, RECHECK_MS, releasePage, topBarLabel, type UpdateState } from "./lib/update";
-import { agreed, betterDownload, DETECTED, DETECTION_IDS, fittingDownload, fittingInstalled, installed as isInstalled, languageKey, leftovers, MODE_DETECTION, MODE_NAMES, missing, modelFor, parseLanguage, runLanguages, setupChanges, sizeOf, smallerModel, wanted, wantedBackend, withSelectedLanguage, type Resources, type Setup, type SetupLanguage } from "./lib/setup";
+import { agreed, betterDownload, DETECTED, DETECTION_IDS, fittingDownload, fittingInstalled, installed as isInstalled, languageKey, leftovers, MODE_DETECTION, MODE_NAMES, missing, modelFor, parseLanguage, runLanguages, setupChanges, detectsLanguage, undetectedLanguage, sizeOf, smallerModel, wanted, wantedBackend, withSelectedLanguage, type Resources, type Setup, type SetupLanguage } from "./lib/setup";
 import type { DiskSpace, DownloadProgress, FileKind, Gpu, HistoryEntry, Language, ModelStatus, SpeakerBackend, SpeakerDetection, Stats } from "./lib/types";
 
 function backendOf(id: string): SpeakerBackend | undefined {
@@ -151,8 +151,12 @@ export default function App() {
     [history, models],
   );
   const setup = settings.setup;
-  const runLanguage = parseLanguage(settings.language);
   const resources: Resources | null = stats && runGpu ? { budget: stats.model_budget, gpu: runGpu } : null;
+  const detectingModel = modelFor(models, setup, parseLanguage("auto"), settings.modelId, resources);
+  const detects = detectsLanguage(detectingModel);
+  // The saved choice stays "auto", so it returns once a model that detects is chosen.
+  const chosenLanguage = !detects && detectingModel && settings.language === "auto" ? undetectedLanguage(detectingModel) : settings.language;
+  const runLanguage = parseLanguage(chosenLanguage);
   const model = modelFor(models, setup, runLanguage, settings.modelId, resources);
   const pinned = installed.some((m) => m.id === settings.modelId);
   const suggestion = pinned ? null : betterDownload(models, setup, runLanguage, resources);
@@ -160,8 +164,8 @@ export default function App() {
   const speakerBackend = wantedBackend(setup, detections);
   const firstRun = modelsLoaded && !setup && installed.length === 0;
   const languageOptions = useMemo(
-    () => (FEATURES.lite ? [{ value: "auto", label: DETECTED }, ...languages.map((l) => ({ value: l.code, label: capitalize(l.name) })).sort((a, b) => a.label.localeCompare(b.label))] : runLanguages(models, languages)),
-    [models, languages],
+    () => (FEATURES.lite ? [{ value: "auto", label: DETECTED }, ...languages.map((l) => ({ value: l.code, label: capitalize(l.name) })).sort((a, b) => a.label.localeCompare(b.label))] : runLanguages(models, languages, detects)),
+    [models, languages, detects],
   );
   const running = run.status === "running";
   const updateWait = running
@@ -503,7 +507,7 @@ export default function App() {
     }
     setDetections(currentDetections);
     const detector = wantedBackend(settings.setup, currentDetections);
-    const requested = parseLanguage(settings.language);
+    const requested = parseLanguage(chosenLanguage);
     const chosen = modelFor(current, settings.setup, requested, settings.modelId, resources);
     if (!chosen) {
       setPanel("models");
@@ -1504,7 +1508,7 @@ export default function App() {
                   ]
                 : [
                     { label: "Language model", value: model?.name ?? "" },
-                    { label: "Recording language", value: locked ? languageLabel(locked) : settings.language === "auto" ? DETECTED : languageLabel(settings.language) },
+                    { label: "Recording language", value: locked ? languageLabel(locked) : chosenLanguage === "auto" ? DETECTED : languageLabel(chosenLanguage) },
                     ...(FEATURES.speakers ? speakerChips(speakerBackend, settings.speakers, settings.speakerPrecision) : limitChip),
                   ]
             }
@@ -1618,8 +1622,8 @@ export default function App() {
           modelId={settings.modelId}
           model={model}
           onModel={(id) => setSettings((s) => ({ ...s, modelId: id }))}
-          languages={withSelectedLanguage(languageOptions, settings.language, languages)}
-          language={settings.language}
+          languages={withSelectedLanguage(languageOptions, chosenLanguage, languages)}
+          language={chosenLanguage}
           onLanguage={(key) => setSettings((s) => ({ ...s, language: key }))}
           locked={locked}
           speakers={settings.speakers}

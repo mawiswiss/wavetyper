@@ -13,7 +13,7 @@ system usage while it works.
 ## Parts
 
 ```
-engine/      Rust: decoding, line cutting, whisper.cpp, speakers, the `wavetyper-engine` binary
+engine/      Rust: decoding, line cutting, the transcription runtimes, speakers, the `wavetyper-engine` binary
 src-tauri/   Rust: the Tauri 2 app. Models, downloads, runs, history, guards, system stats
 src/         React and TypeScript frontend
 scripts/     model conversion and the sidecar build, not shipped
@@ -76,7 +76,13 @@ of the app instead of a sidecar. See `docs/mobile.md`.
   start (`split_tracks`), so a speaker's turn is one line and a reply that
   overlaps gets its own. `wavetyper-engine split` prints where and why each
   line would end.
-- `transcribe.rs` loads the model once and runs one decoding pass per line:
+- `recognizer.rs` is the seam between the run loop and a transcription
+  runtime. A `Recognizer` turns one line of audio at a time into text and,
+  where it can, words with times and the languages it hears. Each `Runtime`
+  declares its capabilities, which the app passes to the window, see
+  "Runtimes" in `models.md`. `recognizers/` holds the runtimes, so far only
+  whisper.cpp. `run.rs` loads the one the model file's header names.
+- `recognizers/whisper.rs` loads the model once and runs one decoding pass per line:
   greedy sampling, no context from the previous line, the chosen language,
   and temperature fallback when the decoder loops. A line's segments are
   joined into one text. Its times are the line's bounds, because the
@@ -149,8 +155,8 @@ of the app instead of a sidecar. See `docs/mobile.md`.
   two speak at once, a reply of 2 s or less keeps its span, otherwise the one
   already speaking keeps the line. Speakers are numbered in order of their
   first line.
-- `model_file.rs` reads a whisper.cpp model header without loading the model
-  and derives a label such as `large-v3-turbo, q8_0`. Anything else is
+- `model_file.rs` reads a model header without loading the model, names its
+  runtime and derives a label such as `large-v3-turbo, q8_0`. Anything else is
   rejected with a reason that names what the file is.
 
 The binary prints one JSON object per line on stdout:

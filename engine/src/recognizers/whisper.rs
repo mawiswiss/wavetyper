@@ -12,15 +12,18 @@ use whisper_rs::{
 
 use crate::RATE;
 use crate::model_file::ModelInfo;
+use crate::recognizer::{Decoded, Recognizer, Runtime};
+use crate::{windows, words};
 
 pub struct Engine {
     context: WhisperContext,
-    pub threads: usize,
-    pub device: &'static str,
-    pub device_name: Option<String>,
-    pub decoding: Decoding,
+    state: WhisperState,
+    threads: usize,
+    device: &'static str,
+    device_name: Option<String>,
+    decoding: Decoding,
     /// Once set, whisper.cpp gives up on the line it is working on.
-    pub stop: Option<Arc<AtomicBool>>,
+    stop: Arc<AtomicBool>,
 }
 
 static BACKEND_NAME: Mutex<Option<String>> = Mutex::new(None);
@@ -78,15 +81,6 @@ impl Default for Decoding {
     }
 }
 
-pub fn default_threads() -> usize {
-    threads_for(num_cpus::get_physical())
-}
-
-// The engine runs at below-normal priority, so a small CPU can give it every core.
-fn threads_for(physical: usize) -> usize {
-    if physical <= 4 { physical.max(1) } else { physical - 1 }
-}
-
 // The iOS Simulator's Metal driver crashes the app when whisper.cpp uploads a model.
 const IOS_SIMULATOR: bool = cfg!(all(target_os = "ios", target_abi = "sim"));
 
@@ -102,7 +96,7 @@ pub fn audio_ctx_for(samples: usize) -> usize {
 }
 
 impl Engine {
-    pub fn load(model: &Path, threads: usize, use_gpu: bool) -> Result<Engine> {
+    pub fn load(model: &Path, threads: usize, use_gpu: bool, decoding: Decoding, stop: Arc<AtomicBool>, starting_device: &mut dyn FnMut()) -> Result<Engine> {
         whisper_rs::install_logging_hooks();
         unsafe { whisper_rs::set_log_callback(Some(whisper_log), std::ptr::null_mut()) };
         *BACKEND_NAME.lock().unwrap() = None;
@@ -126,24 +120,10 @@ impl Engine {
                 model.file_name().map(|n| n.to_string_lossy()).unwrap_or_default()
             )
         })?;
-        Ok(Engine {
-            context,
-            threads,
-            device: "cpu",
-            device_name: None,
-            decoding: Decoding::default(),
-            stop: None,
-        })
-    }
-
-    pub fn is_multilingual(&self) -> bool {
-        self.context.is_multilingual()
-    }
-
-    pub fn state(&mut self) -> Result<WhisperState> {
-        let state = self.context.create_state()?;
-        self.device_name = BACKEND_NAME.lock().unwrap().clone().map(|name| describe(&name).unwrap_or(name));
-        self.device = if self.device_name.is_none() {
+        starting_device();
+        let state = context.create_state()?;
+        let device_name = BACKEND_NAME.lock().unwrap().clone().map(|name| describe(&name).unwrap_or(name));
+        let device = if device_name.is_none() {
             "cpu"
         } else if cfg!(any(target_os = "macos", target_os = "ios")) {
             "metal"
@@ -152,32 +132,10 @@ impl Engine {
         } else {
             "cpu"
         };
-        Ok(state)
+        Ok(Engine { context, state, threads, device, device_name, decoding, stop })
     }
 
-    pub fn language_probabilities(&self, state: &mut WhisperState, samples: &[f32]) -> Result<Vec<f32>> {
-        state.pcm_to_mel(samples, self.threads)?;
-        let (_, probabilities) = state.lang_detect(0, self.threads)?;
-        Ok(probabilities)
-    }
-
-    pub fn transcribe(&self, state: &mut WhisperState, samples: &[f32], language: &str) -> Result<Decoded> {
-        if samples.len() < RATE {
-            return Ok(Decoded::default());
-        }
-        let audio_ctx = audio_ctx_for(samples.len());
-        if !self.decoding.fit_encoder || audio_ctx == AUDIO_CTX_FULL {
-            return self.decode(state, samples, language, 0);
-        }
-        let decoded = self.decode(state, samples, language, audio_ctx)?;
-        if !repeats_itself(&decoded.text) {
-            return Ok(decoded);
-        }
-        log::warn!("a {:.1} s window repeated itself with the shorter encoder, so it was decoded again in full", samples.len() as f32 / RATE as f32);
-        self.decode(state, samples, language, 0)
-    }
-
-    fn decode(&self, state: &mut WhisperState, samples: &[f32], language: &str, audio_ctx: usize) -> Result<Decoded> {
+    fn decode(&mut self, samples: &[f32], language: &str, audio_ctx: usize) -> Result<Tokens> {
         let strategy = if self.decoding.beam_size > 1 {
             SamplingStrategy::BeamSearch {
                 beam_size: self.decoding.beam_size as i32,
@@ -205,12 +163,11 @@ impl Engine {
         params.set_print_realtime(false);
         params.set_print_timestamps(false);
         // whisper-rs 0.16's set_abort_callback_safe hands whisper.cpp a pointer of the wrong type.
-        if let Some(stop) = &self.stop {
-            unsafe {
-                params.set_abort_callback(Some(stop_requested));
-                params.set_abort_callback_user_data(Arc::as_ptr(stop) as *mut c_void);
-            }
+        unsafe {
+            params.set_abort_callback(Some(stop_requested));
+            params.set_abort_callback_user_data(Arc::as_ptr(&self.stop) as *mut c_void);
         }
+        let state = &mut self.state;
         state.full(params, samples)?;
         let tokens: i32 = state.as_iter().map(|segment| segment.n_tokens()).sum();
         if tokens >= NEAR_TOKEN_LIMIT {
@@ -239,15 +196,65 @@ impl Engine {
             }
             text.push_str(piece);
         }
-        Ok(Decoded { text, tokens })
+        Ok(Tokens { text, tokens })
+    }
+}
+
+impl Recognizer for Engine {
+    fn runtime(&self) -> Runtime {
+        Runtime::Whisper
+    }
+
+    fn device(&self) -> &str {
+        self.device
+    }
+
+    fn device_name(&self) -> Option<&str> {
+        self.device_name.as_deref()
+    }
+
+    fn is_multilingual(&self) -> bool {
+        self.context.is_multilingual()
+    }
+
+    fn line_bounds(&self, language: &str) -> (f32, f32) {
+        windows::bounds_for(language)
+    }
+
+    fn detect_language(&mut self, samples: &[f32]) -> Result<Vec<(String, f32)>> {
+        self.state.pcm_to_mel(samples, self.threads)?;
+        let (_, probabilities) = self.state.lang_detect(0, self.threads)?;
+        Ok(probabilities
+            .into_iter()
+            .enumerate()
+            .filter_map(|(id, probability)| Some((whisper_rs::get_lang_str(id as i32)?.to_string(), probability)))
+            .collect())
+    }
+
+    fn transcribe(&mut self, samples: &[f32], language: &str, start: f64, end: f64) -> Result<Decoded> {
+        if samples.len() < RATE {
+            return Ok(Decoded::default());
+        }
+        let audio_ctx = audio_ctx_for(samples.len());
+        let tokens = if !self.decoding.fit_encoder || audio_ctx == AUDIO_CTX_FULL {
+            self.decode(samples, language, 0)?
+        } else {
+            let tokens = self.decode(samples, language, audio_ctx)?;
+            if repeats_itself(&tokens.text) {
+                log::warn!("a {:.1} s window repeated itself with the shorter encoder, so it was decoded again in full", samples.len() as f32 / RATE as f32);
+                self.decode(samples, language, 0)?
+            } else {
+                tokens
+            }
+        };
+        Ok(Decoded { words: words::group(&tokens.tokens, start, end), text: tokens.text })
     }
 }
 
 /// A line's text, and each text token with the second it starts at within the line, if aligned.
-#[derive(Default)]
-pub struct Decoded {
-    pub text: String,
-    pub tokens: Vec<(Vec<u8>, Option<f64>)>,
+struct Tokens {
+    text: String,
+    tokens: Vec<(Vec<u8>, Option<f64>)>,
 }
 
 /// The cross-attention heads that follow the audio, known for each original model size.
@@ -352,50 +359,10 @@ pub fn languages() -> Vec<(String, String)> {
         .collect()
 }
 
-pub fn rank_languages(probes: &[Vec<f32>], count: usize) -> Vec<(String, f32)> {
-    average(probes)
-        .into_iter()
-        .filter_map(|(id, probability)| Some((whisper_rs::get_lang_str(id as i32)?.to_string(), probability)))
-        .take(count)
-        .collect()
-}
-
-fn average(probes: &[Vec<f32>]) -> Vec<(usize, f32)> {
-    let Some(width) = probes.iter().map(Vec::len).max() else {
-        return Vec::new();
-    };
-    let mut ranked: Vec<(usize, f32)> = (0..width)
-        .map(|id| (id, probes.iter().map(|p| p.get(id).copied().unwrap_or(0.0)).sum::<f32>() / probes.len() as f32))
-        .collect();
-    ranked.sort_by(|a, b| b.1.total_cmp(&a.1));
-    ranked
-}
-
-#[cfg(test)]
-mod language_tests {
-    use super::average;
-
-    #[test]
-    fn averages_the_windows_and_ranks_the_languages() {
-        let ranked = average(&[vec![0.1, 0.9, 0.0], vec![0.7, 0.3, 0.0], vec![0.1, 0.8, 0.1]]);
-        assert_eq!(ranked.iter().map(|(id, _)| *id).collect::<Vec<_>>(), [1, 0, 2]);
-        assert!((ranked[0].1 - 2.0 / 3.0).abs() < 1e-6);
-        assert!(average(&[]).is_empty());
-    }
-}
-
 #[cfg(test)]
 mod speed_tests {
-    use super::{audio_ctx_for, repeats_itself, threads_for};
+    use super::{audio_ctx_for, repeats_itself};
     use crate::RATE;
-
-    #[test]
-    fn small_cpus_use_every_core_and_larger_ones_leave_one() {
-        assert_eq!(threads_for(0), 1);
-        assert_eq!(threads_for(2), 2);
-        assert_eq!(threads_for(4), 4);
-        assert_eq!(threads_for(6), 5);
-    }
 
     #[test]
     fn the_encoder_covers_the_window_plus_a_margin() {

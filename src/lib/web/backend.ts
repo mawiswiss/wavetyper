@@ -69,6 +69,8 @@ function model(installed: boolean): ModelStatus {
     custom: false,
     linked: false,
     too_heavy: tooHeavy(),
+    runtime: "web",
+    capabilities: { word_times: false, language_detection: true, gpu: true },
   };
 }
 

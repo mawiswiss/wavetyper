@@ -4,11 +4,12 @@ pub mod model_file;
 pub mod output;
 pub mod peaks;
 pub mod protocol;
+pub mod recognizer;
+#[cfg(feature = "whisper")]
+pub mod recognizers;
 #[cfg(feature = "whisper")]
 pub mod run;
 pub mod speakers;
-#[cfg(feature = "whisper")]
-pub mod transcribe;
 pub mod windows;
 pub mod words;
 

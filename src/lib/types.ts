@@ -24,7 +24,11 @@ export type ModelStatus = {
   custom: boolean;
   linked: boolean;
   too_heavy?: string | null;
+  runtime: string;
+  capabilities: Capabilities;
 };
+
+export type Capabilities = { word_times: boolean; language_detection: boolean; gpu: boolean };
 
 export type Language = { code: string; name: string };
 

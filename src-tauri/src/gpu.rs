@@ -53,7 +53,7 @@ pub async fn device(app: &AppHandle) -> Option<Device> {
 /// The GPU the engine would start inside the app.
 #[cfg(mobile)]
 pub async fn device(_: &AppHandle) -> Option<Device> {
-    let gpu = tauri::async_runtime::spawn_blocking(engine::transcribe::gpu).await.ok()??;
+    let gpu = tauri::async_runtime::spawn_blocking(engine::recognizers::whisper::gpu).await.ok()??;
     Some(Device { backend: gpu.backend, name: gpu.name, free_bytes: gpu.free_bytes })
 }
 

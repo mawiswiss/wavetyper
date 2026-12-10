@@ -83,6 +83,7 @@ export function mockBackend(): Backend {
     "large-v3-turbo-q8_0": 3, "large-v3": 6, "small-q8_0": 1,
   };
   for (const m of models) m.quality = ranks[m.id] ?? null;
+  if (query.has("limited")) for (const m of models) Object.assign(m, { runtime: "limited", capabilities: { word_times: false, language_detection: false, gpu: false } });
   let timer: ReturnType<typeof setInterval> | null = null;
   let generation = 0;
   let lastRun: Parameters<Backend["startRun"]> | null = null;
@@ -475,5 +476,6 @@ function model(id: string, name: string, languages: string[], setups: string[] |
     id, name, languages, language_name: null, setups, recommended, file: `ggml-${id}.bin`, size_bytes: size, sha256: null, ram_gb: ram, url: "https://example.invalid",
     architecture, quantization, source: "https://huggingface.co/ggerganov/whisper.cpp", license: "MIT",
     installed, path: installed ? `/models/ggml-${id}.bin` : null, label: installed ? `${architecture}, ${quantization}` : null, custom: false, linked: false, too_heavy: null,
+    runtime: "whisper", capabilities: { word_times: true, language_detection: true, gpu: true },
   };
 }

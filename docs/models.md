@@ -32,6 +32,7 @@ own ONNX or GGUF files. Every model file is checked before use, see below.
 | `faster` | `true` for a model as accurate as the setup's model for all languages, only faster. Its setup takes it only on a computer that is not rated Very fast, and the app never suggests it as more accurate |
 | `url` | download address, or `null` for a file the user adds |
 | `architecture`, `quantization`, `source`, `license` | shown in the panel |
+| `runtime` | the library that runs the file, `whisper` when left out. The file's header must name the same one |
 
 A `models.json` placed in the models folder overrides the built-in list entry
 by entry (same `id` replaces, new ids are appended). An entry without `setups`
@@ -97,13 +98,39 @@ asks first, and once the new model is in, it offers to delete the old one,
 which it still knows by its entry. A changed file under the same `id` would
 go unnoticed, because an installed model counts by its file name.
 
+## Runtimes
+
+A runtime is the library that runs a model file. whisper.cpp is the only one
+so far. The file's header decides the runtime (`model_file::inspect`), so a
+file added with "Add any model file…" needs no setting. Each runtime declares
+what it can do (`Runtime::capabilities` in `engine/src/recognizer.rs`), and
+the app sends that with every model. The window switches off what the chosen
+model cannot do:
+
+| capability | when the runtime lacks it |
+|---|---|
+| `word_times` | lines carry no words, so playback highlights whole lines |
+| `language_detection` | "Detected" leaves the language list, a saved choice of it becomes the model's language or English, and the engine refuses `auto` |
+| `gpu` | the run starts on the CPU engine, without a GPU attempt |
+
+To add a runtime: a variant of `Runtime` with its capabilities, a header check
+in `model_file.rs` that returns it, a `Recognizer` in `engine/src/recognizers/`
+and its arm in `recognizers::load` and `recognizers::languages`. The language list
+in the window holds every language of every runtime
+(`wavetyper-engine languages --runtime <name>`), and a catalog entry of a
+runtime with fewer languages lists its own. The run loop, the app and the
+window need no change. The engine's line cutting asks the
+runtime for line lengths (`Recognizer::line_bounds`). Options only whisper.cpp
+takes, such as `--fit-encoder`, are named as such in `--help`.
+
 ## Checks
 
 Every file, downloaded or added:
 
-1. The header must be a whisper.cpp model: ggml magic plus plausible
-   hyperparameters. The check names what a wrong file is (safetensors, GGUF,
-   zip, audio).
+1. The header must be a model of a known runtime, so far whisper.cpp: ggml
+   magic plus plausible hyperparameters. The check names what a wrong file is
+   (safetensors, GGUF, zip, audio). A file for a list entry must be of the
+   entry's runtime.
 2. A file for a list entry must match the entry's `size_bytes` and `sha256`.
    A download that fails is deleted. A wrong file offered to an entry is
    refused with the expected name, size and checksum.

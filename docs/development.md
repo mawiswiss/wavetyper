@@ -37,6 +37,7 @@ runs or downloads:
 | `broken` | Nemotron is installed, does not start, and differs from the download. |
 | `intact` | Nemotron is installed and does not start, but the files are intact. |
 | `nogpu` | No usable graphics chip. |
+| `limited` | Every model runs on a runtime without word times, language detection or GPU. |
 | `slowpc` | History entries carry timings from a slow processor. |
 | `slowstep` | Each run takes 15 seconds longer. |
 | `offline` | The download speed check cannot reach the model server. |

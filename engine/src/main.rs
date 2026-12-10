@@ -8,11 +8,13 @@ use clap::{Parser, Subcommand};
 use engine::protocol::{Event, emit};
 use engine::run::{self, TranscribeArgs, parse_window};
 use engine::speakers::{nemotron, sherpa};
-use engine::{audio, model_file, speakers, transcribe, windows};
+use engine::recognizer::Runtime;
+use engine::recognizers::{self, whisper};
+use engine::{audio, model_file, speakers, windows};
 use serde_json::json;
 
 #[derive(Parser)]
-#[command(name = "wavetyper-engine", about = "Transcribes an audio file with whisper.cpp")]
+#[command(name = "wavetyper-engine", about = "Transcribes an audio file on this computer, so far with whisper.cpp")]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -22,7 +24,7 @@ struct Cli {
 enum Command {
     /// Transcribe an audio file and print progress as JSON lines
     Transcribe(TranscribeArgs),
-    /// Check whether a file is a whisper.cpp model and print what it is
+    /// Check whether a file is a model and print what it is and which runtime runs it
     Check { file: PathBuf },
     /// Decode an audio file to raw 16 kHz mono float samples, for checking the decoder
     Decode { audio: PathBuf, output: PathBuf },
@@ -38,8 +40,11 @@ enum Command {
         #[arg(long)]
         buckets: usize,
     },
-    /// Print the languages whisper supports as JSON
-    Languages,
+    /// Print the languages a runtime supports as JSON
+    Languages {
+        #[arg(long, default_value = "whisper")]
+        runtime: Runtime,
+    },
     /// Start the GPU whisper.cpp would use and print it as JSON, or null when there is none
     Probe,
     /// Print who speaks when, using the speaker detection files in a folder
@@ -108,7 +113,7 @@ fn main() {
         }
         Command::Check { file } => check(&file),
         Command::Probe => {
-            println!("{}", json!(transcribe::gpu()));
+            println!("{}", json!(whisper::gpu()));
             Ok(())
         }
         Command::Decode { audio, output } => audio::load(&audio).and_then(|samples| {
@@ -128,7 +133,7 @@ fn main() {
                     folder: &models,
                     speakers: count,
                     threshold,
-                    threads: threads.unwrap_or_else(transcribe::default_threads),
+                    threads: threads.unwrap_or_else(run::default_threads),
                     window_shift: shift,
                     min_on,
                     min_off,
@@ -177,8 +182,8 @@ fn main() {
                 })
             );
         }),
-        Command::Languages => {
-            let list: Vec<_> = transcribe::languages()
+        Command::Languages { runtime } => {
+            let list: Vec<_> = recognizers::languages(runtime)
                 .into_iter()
                 .map(|(code, name)| json!({ "code": code, "name": name }))
                 .collect();
@@ -198,6 +203,8 @@ fn check(file: &Path) -> Result<()> {
                 "{}",
                 json!({
                     "ok": true,
+                    "runtime": info.runtime,
+                    "capabilities": info.runtime.capabilities(),
                     "label": info.label(),
                     "architecture": info.architecture,
                     "quantization": info.quantization,
