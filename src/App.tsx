@@ -24,6 +24,8 @@ import { bytes, capitalize, duration, gib, titleOf, wholeGb } from "./lib/format
 import { DEVICE, FEATURES, getBackend, type Backend } from "./lib/ipc";
 import { idle, reduce, startError, type StartError } from "./lib/run";
 import { DONATE } from "./lib/about";
+import { loadPro, usePro } from "./lib/pro";
+import { EXPORT_NAMES } from "./lib/transcript";
 import { desktopPlatform, INSTALLERS, type Platform } from "./lib/desktop";
 import { DETECTION } from "./lib/detection";
 import { score } from "./lib/fit";
@@ -36,7 +38,7 @@ import { colorsOf, parseTranscript, withTimes, type Transcript } from "./lib/tra
 import { applyTheme } from "./lib/theme";
 import { quietCheckAllowed, RECHECK_MS, releasePage, topBarLabel, type UpdateState } from "./lib/update";
 import { agreed, betterDownload, DETECTED, DETECTION_IDS, fittingDownload, fittingInstalled, installed as isInstalled, languageKey, leftovers, MODE_DETECTION, MODE_NAMES, missing, modelFor, parseLanguage, runLanguages, setupChanges, detectsLanguage, undetectedLanguage, sizeOf, smallerModel, wanted, wantedBackend, withSelectedLanguage, type Resources, type Setup, type SetupLanguage } from "./lib/setup";
-import type { DiskSpace, DownloadProgress, FileKind, Gpu, HistoryEntry, Language, ModelStatus, SpeakerBackend, SpeakerDetection, Stats } from "./lib/types";
+import type { DiskSpace, DownloadProgress, ExportFormat, FileKind, Gpu, HistoryEntry, Language, ModelStatus, SpeakerBackend, SpeakerDetection, Stats } from "./lib/types";
 
 function backendOf(id: string): SpeakerBackend | undefined {
   return (Object.keys(DETECTION_IDS) as SpeakerBackend[]).find((b) => DETECTION_IDS[b] === id);
@@ -83,6 +85,7 @@ type MemoryAsk = { launch: Launch; error: Extract<StartError, { kind: "memory" }
 
 export default function App() {
   const backend = useRef<Backend | null>(null);
+  const pro = usePro();
   const startupError = useRef<string | null>(null);
   const [models, setModels] = useState<ModelStatus[]>([]);
   const [languages, setLanguages] = useState<Language[]>([]);
@@ -322,6 +325,7 @@ export default function App() {
 
   const installUpdate = async (version: string) => {
     setUpdate({ status: "installing", version });
+    await loadPro.then((pro) => pro?.beforeUpdate(version)).catch(() => {});
     try {
       await requireBackend().installUpdate();
     } catch (error) {
@@ -1383,13 +1387,22 @@ export default function App() {
               const b = backend.current;
               if (!b || !run.result) return null;
               try {
+                if (!(format in EXPORT_NAMES)) {
+                  const pro = await loadPro;
+                  if (!pro) return null;
+                  const expected = run.hash ?? await b.transcriptHash(run.result.file);
+                  const saved = await pro.exportAs(format, { file: run.result.file, expected, title: run.title, lines: run.lines, timestamps: run.timestamps, speakers: run.speakers });
+                  if (saved) setResultError(null);
+                  return saved;
+                }
+                const free = format as ExportFormat;
                 if (FEATURES.mobile && b.exportOnPhone) {
                   const expected = run.hash ?? await b.transcriptHash(run.result.file);
-                  const name = await b.exportOnPhone(run.title, format, run.result.file, expected, run.lines, run.timestamps, run.timed, run.speakers);
+                  const name = await b.exportOnPhone(run.title, free, run.result.file, expected, run.lines, run.timestamps, run.timed, run.speakers);
                   if (name) setResultError(null);
                   return name;
                 }
-                const destination = await b.pickExportFile(run.title, format);
+                const destination = await b.pickExportFile(run.title, free);
                 if (!destination) return null;
                 const expected = run.hash ?? await b.transcriptHash(run.result.file);
                 await b.exportTranscript(run.result.file, expected, destination, run.lines, run.timestamps, run.timed, run.speakers);
@@ -1767,6 +1780,7 @@ export default function App() {
           <DevErrors onToast={notify} onScreen={devScreen} onInline={devInline} onClose={closePanel} />
         </Suspense>
       )}
+      {pro && <pro.Dialogs onOpenUrl={openUrl} />}
       {panel === "compare" && <CompareDialog onDownload={getDesktop} onClose={closePanel} />}
       {panel === "download" && <DownloadDialog platform={installer} onDownload={downloadDesktop} onClose={closePanel} />}
       {panel === "support" && (

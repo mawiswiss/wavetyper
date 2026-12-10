@@ -622,6 +622,14 @@ pub fn run() {
             check_setup_downloads,
             #[cfg(feature = "pro")]
             pro::pro_status,
+            #[cfg(feature = "pro")]
+            pro::pro_activate,
+            #[cfg(feature = "pro")]
+            pro::pro_refresh,
+            #[cfg(feature = "pro")]
+            pro::pro_remove,
+            #[cfg(feature = "pro")]
+            pro::export_md::pro_export_markdown,
         ])
         .build(context)
         .expect("error while building tauri application")

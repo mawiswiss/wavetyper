@@ -18,10 +18,14 @@ It goes online only to download, and only at these moments:
 | The first start, or the first time Models opens after a start | `huggingface.co`, a range of a small model file | A speed test of at most 32 MB and 4 seconds, to estimate download times |
 | Every start and once a day while open, unless "Check for updates on start" under Updates in About is off | `github.com/mawiswiss/wavetyper/releases/latest/download/latest.json` | Whether a newer version exists |
 | The person clicks "Update and restart" | `github.com`, the release | The signed update |
+| Official builds with Pro only: the person unlocks Pro, replaces a computer, removes Pro, clicks "Check licence", or installs an update while Pro is unlocked | `licence.wavetyper.com` | Sends the licence key, a one-way hash of the computer's identifier, a label made of the operating system and the processor name, and the app version. Receives a signed licence |
 
 Each request carries what any download carries: the computer's IP address and
-the file asked for. None carries a recording, a transcript, the name of a
-person's file or an identifier of the person or the computer. GitHub counts
+the file asked for. None carries a recording, a transcript or the name of a
+person's file. Only the licence requests carry an identifier: the key, which
+the payment provider Polar links to the buyer, and the computer's hash, which
+counts the key's computers. The licence server passes both on to Polar and logs
+neither. GitHub counts
 the downloads of each release file, and shows only the totals. The
 links in About open in the person's browser, and only when clicked.
 
@@ -34,6 +38,8 @@ identifier `name.marcwieland.wavetyper`:
   person added, which stay where they are, and the settings in
   `settings.json` and the webview's local storage.
 - The desktop app does not copy the audio. The history keeps the file's path.
+- With Pro unlocked, `licence.json` holds the key and the signed licence with
+  the buyer's name. Removing Pro in About deletes it.
 
 Deleting an entry in History removes its transcript. Exports and the original
 recording stay where they are. A model's bin icon deletes the model file.

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AUTHOR, GITHUB, WEBSITE, YEAR } from "../lib/about";
 import { DEVICE, FEATURES } from "../lib/ipc";
+import { usePro } from "../lib/pro";
 import type { UpdateState } from "../lib/update";
 import { Check, Close, Code, Globe, Heart, Mark, Monitor, User } from "./icons";
 import { UpdateSection } from "./UpdateSection";
@@ -52,6 +53,7 @@ export function AboutDialog(props: Props) {
   const { version, onOpenUrl, onDesktop, onSupport, onClose } = props;
   const [v, setV] = useState("");
   const [versionError, setVersionError] = useState<string | null>(null);
+  const pro = usePro();
   useEffect(() => {
     void version().then(setV).catch((error) => setVersionError(`Could not read the app version: ${String(error)}`));
   }, [version]);
@@ -132,6 +134,7 @@ export function AboutDialog(props: Props) {
                 )}
               </div>
             </div>
+            {pro && <pro.About onOpenUrl={onOpenUrl} />}
             <div className="fact">
               <span className="fact-icon">
                 <Heart size={20} />

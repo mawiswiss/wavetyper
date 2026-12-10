@@ -2,8 +2,9 @@
 
 wavetyper is one app with two editions. Free is this repository, open source
 under MIT. Pro is a private module, planned for app version 1.0. The official
-installer will contain it, locked, and a licence key unlocks it in place,
-offline. Building this repository gives the free app. The iPhone and Android
+installer will contain it, locked, and a licence key unlocks it in place.
+The key is checked online when Pro is unlocked and before each update, and Pro
+works offline in between. Building this repository gives the free app. The iPhone and Android
 apps exist only as official builds for the stores. A store lets a phone app
 unlock features through its own in-app purchase alone, so Pro stays off on
 phones until it can be bought that way.
@@ -36,6 +37,4 @@ Pro.
 ## In this repository
 
 Pro features are not built here. A new feature that falls on the Pro side of the
-line, listed or not, is a question for the maintainer before any code. A pull
-request that adds an export format from the Pro side to the free app is
-declined.
+line, listed or not, is a question for the maintainer before any code.

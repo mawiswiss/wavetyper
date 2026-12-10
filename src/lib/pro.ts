@@ -1,0 +1,55 @@
+import { useEffect, useState, type ComponentType } from "react";
+import type { Line } from "./run";
+
+export type ExportJob = {
+  file: string;
+  expected: string;
+  title: string;
+  lines: Line[];
+  timestamps: boolean;
+  speakers: string[];
+};
+
+export type ProFormat = { id: string; name: string };
+
+export type ProModule = {
+  /** Empty where Pro cannot be unlocked, such as on phones or in a build without the pro feature. */
+  formats(): Promise<ProFormat[]>;
+  /** Saves the export and returns its path, or opens Get Pro when locked and returns null. */
+  exportAs(format: string, job: ExportJob): Promise<string | null>;
+  beforeUpdate(version: string): Promise<void>;
+  About: ComponentType<{ onOpenUrl: (url: string) => void }>;
+  /** Mounted once, it shows Pro's own dialogs. */
+  Dialogs: ComponentType<{ onOpenUrl: (url: string) => void }>;
+};
+
+const found = import.meta.env.MODE === "web" ? {} : import.meta.glob<ProModule>("../../pro/web/index.tsx", { import: "default" });
+const load = Object.values(found)[0];
+
+export const loadPro: Promise<ProModule | null> = load ? load().catch(() => null) : Promise.resolve(null);
+
+let loaded: ProModule | null = null;
+void loadPro.then((pro) => (loaded = pro));
+
+export function usePro(): ProModule | null {
+  const [pro, setPro] = useState(loaded);
+  useEffect(() => {
+    if (!pro) void loadPro.then(setPro);
+  }, [pro]);
+  return pro;
+}
+
+export function useProFormats(): ProFormat[] {
+  const [formats, setFormats] = useState<ProFormat[]>([]);
+  useEffect(() => {
+    let live = true;
+    void loadPro
+      .then((pro) => pro?.formats() ?? [])
+      .then((list) => live && setFormats(list))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  return formats;
+}

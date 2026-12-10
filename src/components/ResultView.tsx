@@ -7,6 +7,7 @@ import type { RunState, Word } from "../lib/run";
 import { addSpeaker, assignSpeaker, colorOf, EXPORT_NAMES, MAX_SPEAKERS, findMatches, hasSpeakers, hasUnassigned, joinLine, mergeSpeakers, placeWords, playingAt, removeSpeaker, removeUnusedSpeakers, splitLine, wordAt, type Playing, type Transcript } from "../lib/transcript";
 import type { ExportFormat } from "../lib/types";
 import { FEATURES } from "../lib/ipc";
+import { useProFormats } from "../lib/pro";
 import { AudioPlayer, type PlayerHandle } from "./AudioPlayer";
 import { ChevronDown, Close, Download, Folder, Info, Pencil, Plus, Redo, Retry, Search, Undo } from "./icons";
 import { Select } from "./Select";
@@ -24,7 +25,7 @@ type Props = {
   onRevealAudio: () => void;
   onSave: (change: (current: Transcript) => Transcript | null) => Promise<Transcript | null>;
   onLog: (level: "info" | "warn", message: string) => void;
-  onExport: (format: ExportFormat) => Promise<string | null>;
+  onExport: (format: string) => Promise<string | null>;
   onRename: (title: string) => Promise<boolean>;
   onRerun: (options?: { focus?: "speakers" | "language"; speakers?: string; language?: string }) => void;
   detectionInstalled: boolean;
@@ -188,7 +189,8 @@ export function ResultView(props: Props) {
   const caret = useRef<number | null>(null);
   const editor = useRef<HTMLTextAreaElement>(null);
   const [exported, setExported] = useState<string | null>(null);
-  const [chosenFormat, setFormat] = useState<ExportFormat>("txt");
+  const [chosenFormat, setFormat] = useState<string>("txt");
+  const proFormats = useProFormats();
   const [src, setSrc] = useState<string | null>(null);
   const [unplayable, setUnplayable] = useState(false);
   const [playerError, setPlayerError] = useState<string | null>(null);
@@ -225,7 +227,7 @@ export function ResultView(props: Props) {
   const syncable = run.timed && src !== null && !unplayable;
   const format = run.timed ? chosenFormat : "txt";
   const transcriptionSpeed = run.audioSeconds !== null ? speed(run.audioSeconds, result.elapsed) : "";
-  const download = (to: ExportFormat) => { void onExport(to).then(setExported); };
+  const download = (to: string) => { void onExport(to).then(setExported); };
 
   useEffect(() => setExported(null), [result.file]);
 
@@ -702,10 +704,13 @@ export function ResultView(props: Props) {
               </button>
               <Select
                 value=""
-                options={FORMATS.map((f) => ({ value: f, label: `${EXPORT_NAMES[f]} (.${f})` }))}
+                options={[
+                  ...FORMATS.map((f) => ({ value: f, label: `${EXPORT_NAMES[f]} (.${f})` })),
+                  ...proFormats.map((f) => ({ value: f.id, label: `${f.name} (.${f.id}) · Pro` })),
+                ]}
                 onChange={(f) => {
-                  setFormat(f as ExportFormat);
-                  download(f as ExportFormat);
+                  setFormat(f);
+                  download(f);
                 }}
                 label="Export format"
                 title={run.timed ? "Choose a format" : "Subtitles need line times, so this transcript exports as text"}
