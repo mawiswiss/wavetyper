@@ -36,4 +36,6 @@ Pro.
 ## In this repository
 
 Pro features are not built here. A new feature that falls on the Pro side of the
-line, listed or not, is a question for the maintainer before any code.
+line, listed or not, is a question for the maintainer before any code. A pull
+request that adds an export format from the Pro side to the free app is
+declined.
