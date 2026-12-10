@@ -39,16 +39,24 @@ export function usePro(): ProModule | null {
   return pro;
 }
 
+/** The Pro module fires this event on `window` when the licence changes. */
+export const PRO_CHANGED = "wavetyper-pro";
+
 export function useProFormats(): ProFormat[] {
   const [formats, setFormats] = useState<ProFormat[]>([]);
   useEffect(() => {
     let live = true;
-    void loadPro
-      .then((pro) => pro?.formats() ?? [])
-      .then((list) => live && setFormats(list))
-      .catch(() => {});
+    const load = () => {
+      void loadPro
+        .then((pro) => pro?.formats() ?? [])
+        .then((list) => live && setFormats(list))
+        .catch(() => {});
+    };
+    load();
+    window.addEventListener(PRO_CHANGED, load);
     return () => {
       live = false;
+      window.removeEventListener(PRO_CHANGED, load);
     };
   }, []);
   return formats;
