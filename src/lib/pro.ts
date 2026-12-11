@@ -22,7 +22,8 @@ export type RecorderProps = {
   language: string;
   /** While true, the recorder holds the engine and no file run may start. */
   onBusy: (busy: boolean) => void;
-  onClose: () => void;
+  /** Leaves the recorder for the file picker. */
+  onChoose: () => void;
   /** The recording and its lines are in the history under this id. */
   onSaved: (id: number) => void;
 };
