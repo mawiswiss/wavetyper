@@ -71,6 +71,7 @@ export function AboutDialog(props: Props) {
           </button>
         </header>
         <div className="modal-body about-body">
+          {pro && <pro.About onOpenUrl={onOpenUrl} />}
           <section className="about-part">
             <h3>Features</h3>
             <div className="privacy">
@@ -134,7 +135,6 @@ export function AboutDialog(props: Props) {
                 )}
               </div>
             </div>
-            {pro && <pro.About onOpenUrl={onOpenUrl} />}
             <div className="fact">
               <span className="fact-icon">
                 <Heart size={20} />
