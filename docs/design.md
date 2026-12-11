@@ -272,6 +272,11 @@ because progress reporting and other work are outside those stages.
   recording keeps the microphone and the computer's sound apart. A rerun passes
   each to the engine as `--track`, so each file is one speaker, and the player
   plays them in step with the first, each in both ears.
+- Windows other than `main` render no app. `main.tsx` hands them to the Pro
+  module's `Floating` view, named by the window's label, as Pro's floating bar
+  (`bar`) and subtitles (`captions`) during a recording. Clicking the Dock
+  icon on a Mac shows the main window again, which the bar hides. The default
+  capability names both labels, so they reach the app's commands and events.
 - `stall.rs`: decides from the engine's events, CPU time and disk reads
   whether it is stuck, as a pure function with tests. The guard tick feeds it.
   A live recording's engine reports its backlog every second, so silence is

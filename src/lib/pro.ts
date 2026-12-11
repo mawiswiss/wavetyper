@@ -37,6 +37,8 @@ export type ProModule = {
   RecordEntry: ComponentType<{ onOpen: () => void }>;
   /** Takes the place of the drop zone while it is open. */
   Recorder: ComponentType<RecorderProps>;
+  /** Fills a window of its own, such as the floating bar of a recording, named by the window's label. */
+  Floating: ComponentType<{ view: string }>;
 };
 
 const found = import.meta.env.MODE === "web" ? {} : import.meta.glob<ProModule>("../../pro/web/index.tsx", { import: "default" });

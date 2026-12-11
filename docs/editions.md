@@ -34,6 +34,7 @@ Pro.
 | The mobile app for iPhone and Android, see `docs/mobile.md` | Summaries, minutes and questions to a transcript, with a local language model |
 | Sending a recording from the phone to the desktop, see `docs/handover.md` | Several keys in one purchase and an installer with preset models and settings, for institutes and organisations |
 | Playing a recording kept as several track files, in step | Recording the microphone and the computer's sound in the app, with the text while people talk |
+| | A floating bar and subtitles on top of every app while recording, kept out of screen shares |
 
 ## In this repository
 

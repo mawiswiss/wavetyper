@@ -638,6 +638,14 @@ pub fn run() {
             pro::live::live_status,
             #[cfg(all(feature = "pro", desktop))]
             pro::live::live_mute,
+            #[cfg(all(feature = "pro", desktop))]
+            pro::live::float::live_float,
+            #[cfg(all(feature = "pro", desktop))]
+            pro::live::float::live_float_state,
+            #[cfg(all(feature = "pro", desktop))]
+            pro::live::float::live_unfloat,
+            #[cfg(all(feature = "pro", desktop))]
+            pro::live::float::live_captions,
 
         ])
         .build(context)
@@ -650,6 +658,8 @@ pub fn run() {
                 match _event {
                     // A restart relaunches from the bundle's current path after the exit event, so only a plain quit renames it.
                     tauri::RunEvent::ExitRequested { code: Some(tauri::RESTART_EXIT_CODE), .. } => restarting = true,
+                    #[cfg(feature = "pro")]
+                    tauri::RunEvent::Reopen { .. } => pro::live::float::land(_app),
                     tauri::RunEvent::Exit if !restarting => {
                         if let Some(note) = rename::rename_bundle(&_app.package_info().name) {
                             log::info!("{note}");
