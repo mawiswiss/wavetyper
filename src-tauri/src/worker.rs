@@ -66,6 +66,13 @@ mod imp {
             }
         }
 
+        #[cfg_attr(not(feature = "pro"), allow(dead_code))]
+        pub fn write(&mut self, bytes: &[u8]) -> Result<()> {
+            let child = self.child.as_mut().ok_or_else(|| anyhow::anyhow!("the engine was stopped"))?;
+            child.write(bytes)?;
+            Ok(())
+        }
+
         pub fn running(&self, monitor: &Monitor) -> bool {
             monitor.is_running(self.pid)
         }

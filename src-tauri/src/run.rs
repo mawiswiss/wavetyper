@@ -1,4 +1,5 @@
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -37,6 +38,8 @@ struct Record {
     scratch: PathBuf,
     replace_id: Option<u64>,
     transcript: Option<PathBuf>,
+    track_files: Vec<PathBuf>,
+    title: Option<String>,
     model: String,
     model_id: String,
     speaker_mode: Option<String>,
@@ -58,9 +61,10 @@ struct Record {
     saved: bool,
 }
 
-/// The running engine, the lock that lets one run start at a time, and stopped engines that have not ended yet.
+/// The running engine, the lock that lets one run start at a time, stopped engines that have not ended yet,
+/// and whether a live recording holds the engine.
 #[derive(Default)]
-pub struct RunState(pub Mutex<Option<ActiveRun>>, pub tokio::sync::Mutex<()>, Mutex<Vec<Worker>>);
+pub struct RunState(pub Mutex<Option<ActiveRun>>, pub tokio::sync::Mutex<()>, Mutex<Vec<Worker>>, pub AtomicBool);
 
 /// How long a start waits for a stopped engine to end. A killed sidecar ends at once, a thread in the app only at its next check.
 const STOPPING_LIMIT: Duration = if cfg!(mobile) { Duration::from_secs(30) } else { Duration::from_secs(3) };
@@ -170,7 +174,24 @@ fn retry_on_cpu(gpu_attempt: bool, step: Option<Step>, model_ready: bool, code: 
 }
 
 pub fn engine_pid(app: &AppHandle) -> Option<u32> {
-    app.state::<RunState>().0.lock().unwrap().as_ref().and_then(|r| r.worker.pid())
+    let pid = app.state::<RunState>().0.lock().unwrap().as_ref().and_then(|r| r.worker.pid());
+    #[cfg(all(feature = "pro", desktop))]
+    let pid = pid.or_else(|| crate::pro::live::engine_pid(app));
+    pid
+}
+
+const VULKAN_ENGINE: &str = "wavetyper-engine-vulkan";
+
+/// The engine to start for a model, and whether it tries the graphics chip first.
+pub(crate) async fn engine_for(app: &AppHandle, entry: &crate::models::ModelEntry) -> (&'static str, bool) {
+    let gpu = entry.runtime.capabilities().gpu;
+    #[cfg(any(windows, target_os = "linux"))]
+    if gpu && crate::gpu::device(app).await.is_some_and(|device| guard::can_use_gpu(device.free_bytes, entry.ram_bytes())) {
+        return (VULKAN_ENGINE, true);
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
+    let _ = app;
+    (crate::cpu::engine(), gpu && cfg!(any(target_os = "macos", all(target_os = "ios", not(target_abi = "sim")))))
 }
 
 pub struct Request<'a> {
@@ -192,6 +213,9 @@ pub async fn start(app: &AppHandle, request: Request<'_>) -> Result<()> {
     let _starting = state.1.lock().await;
     if state.0.lock().unwrap().is_some() {
         return Err(anyhow!("A transcription is already running."));
+    }
+    if state.3.load(Ordering::SeqCst) {
+        return Err(anyhow!("A recording is running. Stop it first."));
     }
     let monitor = app.state::<Arc<Monitor>>();
     if !stopped_engines_ended(app, &monitor).await {
@@ -234,7 +258,10 @@ pub async fn start(app: &AppHandle, request: Request<'_>) -> Result<()> {
     let id = record_id(SystemTime::now().duration_since(UNIX_EPOCH)?);
     let output = transcripts.join(format!("{id}.json"));
     let scratch = scratch_dir.join(format!("{id}.txt"));
-    let replace_id = transcript.map(|file| app.state::<History>().by_file(file)).transpose()?.flatten().map(|entry| entry.id);
+    let replaced = transcript.map(|file| app.state::<History>().by_file(file)).transpose()?.flatten();
+    let replace_id = replaced.as_ref().map(|entry| entry.id);
+    let title = replaced.as_ref().and_then(|entry| entry.title.clone());
+    let track_files = replaced.map(|entry| entry.track_files).unwrap_or_default();
     let mut args = vec![
         "transcribe".to_string(),
         "--model".into(),
@@ -248,6 +275,10 @@ pub async fn start(app: &AppHandle, request: Request<'_>) -> Result<()> {
     ];
     if !timestamps {
         args.push("--no-timestamps".into());
+    }
+    #[cfg(feature = "pro")]
+    for file in &track_files {
+        args.extend(["--track".into(), file.to_string_lossy().into_owned()]);
     }
     if let Some(speakers) = speakers {
         let detections = app.state::<crate::detection::Detections>();
@@ -268,17 +299,8 @@ pub async fn start(app: &AppHandle, request: Request<'_>) -> Result<()> {
         }
     }
     let capabilities = entry.runtime.capabilities();
-    #[cfg(any(windows, target_os = "linux"))]
-    let engine_name = {
-        if capabilities.gpu && crate::gpu::device(app).await.is_some_and(|gpu| guard::can_use_gpu(gpu.free_bytes, entry.ram_bytes())) {
-            "wavetyper-engine-vulkan"
-        } else {
-            crate::cpu::engine()
-        }
-    };
-    #[cfg(not(any(windows, target_os = "linux")))]
-    let engine_name = crate::cpu::engine();
-    let metal = capabilities.gpu && cfg!(any(target_os = "macos", all(target_os = "ios", not(target_abi = "sim"))));
+    let (engine_name, mut gpu_attempt) = engine_for(app, &entry).await;
+    let metal = gpu_attempt && engine_name != VULKAN_ENGINE;
     if !capabilities.gpu {
         args.push("--cpu".into());
     }
@@ -290,7 +312,6 @@ pub async fn start(app: &AppHandle, request: Request<'_>) -> Result<()> {
     if fit_encoder {
         retry_args.push("--fit-encoder".into());
     }
-    let mut gpu_attempt = metal || engine_name == "wavetyper-engine-vulkan";
     if !gpu_attempt && fit_encoder {
         args.push("--fit-encoder".into());
     }
@@ -327,6 +348,8 @@ pub async fn start(app: &AppHandle, request: Request<'_>) -> Result<()> {
             scratch,
             replace_id,
             transcript: transcript.map(Path::to_path_buf),
+            track_files,
+            title,
             model: entry.name.clone(),
             model_id: entry.id.clone(),
             speaker_mode: speakers.map(str::to_string),
@@ -517,7 +540,7 @@ pub async fn start(app: &AppHandle, request: Request<'_>) -> Result<()> {
 }
 
 /// Microseconds stay below 2^53, so the window's JavaScript numbers hold the id exactly.
-fn record_id(since_epoch: Duration) -> u64 {
+pub(crate) fn record_id(since_epoch: Duration) -> u64 {
     since_epoch.as_micros() as u64
 }
 
@@ -635,16 +658,17 @@ fn entry(record: &Record, status: history::Status, lines: usize, elapsed: f64) -
         speaker_mode: record.speaker_mode.clone(),
         speaker_precision: record.speaker_precision.clone(),
         speaker_backend: record.speaker_backend.clone(),
-        title: record.audio.file_stem().map(|name| name.to_string_lossy().into_owned()),
+        title: record.title.clone().or_else(|| record.audio.file_stem().map(|name| name.to_string_lossy().into_owned())),
         heard: record.heard.clone(),
         edited: Some(false),
         tracks: None,
+        track_files: record.track_files.clone(),
         device: record.device.clone(),
         timings: record.timings.clone(),
     }
 }
 
-fn remember(app: &AppHandle, mut entry: history::Entry, lines: &[Line]) -> Result<()> {
+pub(crate) fn remember(app: &AppHandle, mut entry: history::Entry, lines: &[Line]) -> Result<()> {
     let history = app.state::<History>();
     Stored::new(entry.clone(), lines.to_vec()).write(&entry.file)?;
     entry.file_sha256 = Some(crate::fingerprint::transcript(&entry.file)?);
@@ -720,6 +744,8 @@ fn stop_stalled(app: &AppHandle, stats: &Stats) {
 }
 
 pub fn guard_tick(app: &AppHandle, stats: &Stats) {
+    #[cfg(all(feature = "pro", desktop))]
+    crate::pro::live::guard_tick(app, stats);
     stop_stalled(app, stats);
     let stop = {
         let state = app.state::<RunState>();

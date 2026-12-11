@@ -3,6 +3,7 @@
 // A universal macOS build compiles both Apple targets and joins them with lipo.
 // On Windows and Linux it also builds the Vulkan engine and the engines for older CPUs.
 // On Windows it also copies the Microsoft C++ runtime into src-tauri/binaries/msvc, which the installer puts beside the engines.
+// WAVETYPER_ENGINE_FEATURES adds Cargo features to every engine, such as pro for an app built with Pro.
 import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -23,7 +24,10 @@ const OLDER_CPUS = {
   sse: ISA_OFF,
 };
 
-function build(target, features = [], cpu = null) {
+const EXTRA_FEATURES = (process.env.WAVETYPER_ENGINE_FEATURES ?? "").split(",").filter(Boolean);
+
+function build(target, own = [], cpu = null) {
+  const features = [...own, ...EXTRA_FEATURES];
   const args = ["build", "--release", "-p", "wavetyper-engine"];
   if (target !== host) args.push("--target", target);
   if (features.length) args.push("--features", features.join(","));

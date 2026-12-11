@@ -34,6 +34,8 @@ export type RunState = {
   /** Each speaker's palette slot, see `colorOf`. */
   colors: number[];
   tracks: number;
+  /** Further files of the recording, one track each. */
+  trackFiles: string[];
   detecting: boolean;
   speakerProgress: number | null;
   voices: number | null;
@@ -81,6 +83,7 @@ export const idle: RunState = {
   speakers: [],
   colors: [],
   tracks: 1,
+  trackFiles: [],
   detecting: false,
   speakerProgress: null,
   voices: null,
@@ -137,6 +140,7 @@ export function reduce(state: RunState, action: RunAction): RunState {
         ...idle,
         status: "running",
         audio: action.audio,
+        trackFiles: action.audio === state.audio ? state.trackFiles : [],
         title: action.audio.split(/[\\/]/).pop()?.replace(/\.[^.]+$/, "") ?? "Recording",
         folder: action.folder,
         modelName: action.modelName,
@@ -167,6 +171,7 @@ export function reduce(state: RunState, action: RunAction): RunState {
         speakers: e.speakers ?? [],
         colors: e.speaker_colors ?? [],
         tracks: e.tracks ?? (e.detected ? 1 : Math.max(1, (e.speakers ?? []).length)),
+        trackFiles: e.track_files ?? [],
         detected: e.detected ?? false,
         voices: e.detected ? Math.max(1, (e.speakers ?? []).length) : null,
         video: e.video ?? null,

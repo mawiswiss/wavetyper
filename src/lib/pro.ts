@@ -12,6 +12,18 @@ export type ExportJob = {
 
 export type ProFormat = { id: string; name: string };
 
+export type RecorderProps = {
+  model: { id: string; name: string } | null;
+  /** A language code, or "auto" to take the language of the first line. */
+  language: string;
+  languageLabel: string;
+  /** While true, the recorder holds the engine and no file run may start. */
+  onBusy: (busy: boolean) => void;
+  onClose: () => void;
+  /** The recording and its lines are in the history under this id. */
+  onSaved: (id: number) => void;
+};
+
 export type ProModule = {
   /** Empty where Pro cannot be unlocked, such as on phones or in a build without the pro feature. */
   formats(): Promise<ProFormat[]>;
@@ -21,6 +33,10 @@ export type ProModule = {
   About: ComponentType<{ onOpenUrl: (url: string) => void }>;
   /** Mounted once, it shows Pro's own dialogs. */
   Dialogs: ComponentType<{ onOpenUrl: (url: string) => void }>;
+  /** Shown on the drop zone. It renders nothing where recording is not offered. */
+  RecordEntry: ComponentType<{ onOpen: () => void }>;
+  /** Takes the place of the drop zone while it is open. */
+  Recorder: ComponentType<RecorderProps>;
 };
 
 const found = import.meta.env.MODE === "web" ? {} : import.meta.glob<ProModule>("../../pro/web/index.tsx", { import: "default" });

@@ -13,7 +13,6 @@ mod playback;
 #[cfg(feature = "pro")]
 #[path = "../../pro/app/mod.rs"]
 mod pro;
-#[cfg(any(mobile, test))]
 mod recordings;
 #[cfg(desktop)]
 mod rename;
@@ -166,10 +165,8 @@ fn list_history(history: State<History>) -> Result<Vec<history::Listed>, String>
 
 #[tauri::command]
 fn remove_history(app: AppHandle, history: State<History>, id: u64) -> Result<(), String> {
-    #[cfg(mobile)]
     let audio = history.get(id).ok().flatten().map(|entry| entry.audio);
     history.remove(id).map_err(|e| format!("{e:#}"))?;
-    #[cfg(mobile)]
     if let Some(audio) = audio {
         recordings::forget(&app, &audio);
     }
@@ -567,11 +564,10 @@ pub fn run() {
                 log::warn!("could not recover app history: {error:#}");
             }
             app.manage(history);
-            #[cfg(mobile)]
-            {
-                recordings::rebase(app.handle());
-                recordings::prune(app.handle());
-            }
+            #[cfg(all(feature = "pro", desktop))]
+            pro::live::setup(app.handle());
+            recordings::rebase(app.handle());
+            recordings::prune(app.handle());
             let monitor = Monitor::new();
             app.manage(monitor.clone());
             let handle = app.handle().clone();
@@ -630,6 +626,17 @@ pub fn run() {
             pro::pro_remove,
             #[cfg(feature = "pro")]
             pro::export_md::pro_export_markdown,
+            #[cfg(all(feature = "pro", desktop))]
+            pro::live::live_support,
+            #[cfg(all(feature = "pro", desktop))]
+            pro::live::live_start,
+            #[cfg(all(feature = "pro", desktop))]
+            pro::live::live_stop,
+            #[cfg(all(feature = "pro", desktop))]
+            pro::live::live_finish_now,
+            #[cfg(all(feature = "pro", desktop))]
+            pro::live::live_status,
+
         ])
         .build(context)
         .expect("error while building tauri application")

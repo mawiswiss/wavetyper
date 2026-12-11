@@ -45,6 +45,10 @@ topic, no date prefixes, no generated trees.
   before adding a feature that uses more memory.
 - No model file is accepted without validation, see `validate.rs` and
   `docs/models.md`.
+- A feature this system cannot do is detected at run time and turned off. The
+  window then says it is not supported on this system, and why, as the
+  recorder does for the computer's sound. Never hide it without a word, and
+  never let it fail when used.
 - `docs/privacy.md` lists every connection the app and Lite make and
   everything they keep. A change to either updates it in the same change,
   because the website's privacy policy is written from it.
