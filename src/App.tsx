@@ -1528,7 +1528,10 @@ export default function App() {
               onDownload={(id) => void download(id)}
               language={liveLanguage.code}
               onBusy={setRecording}
-              onClose={() => setRecorderOpen(false)}
+              onChoose={() => {
+                setRecorderOpen(false);
+                void choose();
+              }}
               onSaved={(id) => {
                 setRecording(false);
                 void backend.current
