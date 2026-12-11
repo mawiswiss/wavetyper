@@ -166,6 +166,34 @@ export const Mic = (p: Props) => (
   </Icon>
 );
 
+export const MicOff = (p: Props) => (
+  <Icon {...p}>
+    <rect x="9" y="3" width="6" height="11" rx="3" />
+    <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M4 4l16 16" />
+  </Icon>
+);
+
+export const MonitorOff = (p: Props) => (
+  <Icon {...p}>
+    <rect x="2.5" y="4" width="19" height="13" rx="2" />
+    <path d="M8 21h8M12 17v4M4 4l16 16" />
+  </Icon>
+);
+
+export const Captions = (p: Props) => (
+  <Icon {...p}>
+    <rect x="2.5" y="5" width="19" height="14" rx="2" />
+    <path d="M6.5 11h4M13 11h4.5M6.5 15h7M16 15h1.5" />
+  </Icon>
+);
+
+export const Float = (p: Props) => (
+  <Icon {...p}>
+    <rect x="2.5" y="4" width="19" height="16" rx="2" />
+    <rect x="12" y="12" width="6.5" height="5" rx="1" />
+  </Icon>
+);
+
 export const Stop = (p: Props) => (
   <Icon {...p}>
     <rect x="6" y="6" width="12" height="12" rx="2" />
