@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agreed, betterDownload, defaultModel, downloadOrder, fittingDownload, fittingInstalled, leftovers, missingBytes, modelFor, parseLanguage, recommend, runLanguages, setupChanges, setupLanguages, detectsLanguage, undetectedLanguage, smallerModel, wanted, wantedBackend, withSelectedLanguage, type Resources, type Setup } from "./setup";
+import { agreed, betterDownload, liveModelFor, defaultModel, downloadOrder, fittingDownload, fittingInstalled, leftovers, missingBytes, modelFor, parseLanguage, recommend, runLanguages, setupChanges, setupLanguages, detectsLanguage, undetectedLanguage, smallerModel, wanted, wantedBackend, withSelectedLanguage, type Resources, type Setup } from "./setup";
 import type { Gpu, ModelStatus, SpeakerDetection } from "./types";
 
 const GIB = 2 ** 30;
@@ -32,6 +32,33 @@ const detections: SpeakerDetection[] = [
 const setup = (mode: Setup["mode"], key = "auto", changes: Partial<Setup> = {}): Setup => ({ mode, language: parseLanguage(key), added: [], removed: [], ...changes });
 
 const with_ = (installed: string[]) => models.map((m) => ({ ...m, installed: installed.includes(m.id) }));
+
+describe("liveModelFor", () => {
+  const architecture: Record<string, string> = { "turbo-q8": "large-v3-turbo", "english-turbo": "large-v3-distil-2", "large-v3": "large-v3", base: "base" };
+  const quick = models.map((m) => ({ ...m, architecture: architecture[m.id] ?? null }));
+  const installed = (ids: string[]) => quick.map((m) => ({ ...m, installed: ids.includes(m.id) }));
+  const find = (list: ModelStatus[], id: string) => list.find((m) => m.id === id) ?? null;
+  const ids = (r: ReturnType<typeof liveModelFor>) => [r.model?.id ?? null, r.faster?.id ?? null];
+
+  it("keeps a model that keeps up", () => {
+    const list = installed(["turbo-q8", "base"]);
+    expect(ids(liveModelFor(list, find(list, "turbo-q8"), parseLanguage("de")))).toEqual(["turbo-q8", null]);
+    expect(ids(liveModelFor(list, find(list, "base"), parseLanguage("de")))).toEqual(["base", null]);
+  });
+
+  it("takes an installed quick model for the language over a slow one", () => {
+    const list = installed(["large-v3", "turbo-q8"]);
+    expect(ids(liveModelFor(list, find(list, "large-v3"), parseLanguage("de")))).toEqual(["turbo-q8", null]);
+    const english = installed(["large-v3", "turbo-q8", "english-turbo"]);
+    expect(ids(liveModelFor(english, find(english, "large-v3"), parseLanguage("en")))).toEqual(["english-turbo", null]);
+  });
+
+  it("offers a quick model to download when none is installed", () => {
+    const list = installed(["large-v3"]);
+    expect(ids(liveModelFor(list, find(list, "large-v3"), parseLanguage("de")))).toEqual(["large-v3", "turbo-q8"]);
+    expect(ids(liveModelFor(list, null, parseLanguage("de")))).toEqual([null, null]);
+  });
+});
 
 const gpu: Gpu = { backend: "metal", name: "Apple M5", free_bytes: null, usable: true };
 

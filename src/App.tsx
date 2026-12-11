@@ -37,7 +37,7 @@ import { askedForSupport, countFromHistory, countOne, shouldAskForSupport } from
 import { colorsOf, parseTranscript, withTimes, type Transcript } from "./lib/transcript";
 import { applyTheme } from "./lib/theme";
 import { quietCheckAllowed, RECHECK_MS, releasePage, topBarLabel, type UpdateState } from "./lib/update";
-import { agreed, betterDownload, DETECTED, DETECTION_IDS, fittingDownload, fittingInstalled, installed as isInstalled, languageKey, leftovers, MODE_DETECTION, MODE_NAMES, missing, modelFor, parseLanguage, runLanguages, setupChanges, detectsLanguage, undetectedLanguage, sizeOf, smallerModel, wanted, wantedBackend, withSelectedLanguage, type Resources, type Setup, type SetupLanguage } from "./lib/setup";
+import { agreed, betterDownload, DETECTED, DETECTION_IDS, fittingDownload, fittingInstalled, installed as isInstalled, languageKey, leftovers, liveModelFor, MODE_DETECTION, MODE_NAMES, missing, modelFor, parseLanguage, runLanguages, setupChanges, detectsLanguage, undetectedLanguage, sizeOf, smallerModel, wanted, wantedBackend, withSelectedLanguage, type Resources, type Setup, type SetupLanguage } from "./lib/setup";
 import type { DiskSpace, DownloadProgress, ExportFormat, FileKind, Gpu, HistoryEntry, Language, ModelStatus, SpeakerBackend, SpeakerDetection, Stats } from "./lib/types";
 
 function backendOf(id: string): SpeakerBackend | undefined {
@@ -1513,11 +1513,20 @@ export default function App() {
         }
         if (recorderOpen && pro) {
           const liveLanguage = model ? languageOf(model, runLanguage) : runLanguage;
+          const live = liveModelFor(models, model, liveLanguage);
           return (
             <pro.Recorder
-              model={model && { id: model.id, name: model.name }}
+              model={live.model && { id: live.model.id, name: live.model.name }}
+              faster={
+                live.faster && {
+                  id: live.faster.id,
+                  name: live.faster.name,
+                  size: live.faster.size_bytes,
+                  progress: live.faster.id in downloads ? Math.round((100 * downloads[live.faster.id].bytes) / Math.max(1, downloads[live.faster.id].total)) : null,
+                }
+              }
+              onDownload={(id) => void download(id)}
               language={liveLanguage.code}
-              languageLabel={liveLanguage.code === "auto" ? DETECTED : languageLabel(languageKey(liveLanguage))}
               onBusy={setRecording}
               onClose={() => setRecorderOpen(false)}
               onSaved={(id) => {

@@ -13,10 +13,13 @@ export type ExportJob = {
 export type ProFormat = { id: string; name: string };
 
 export type RecorderProps = {
+  /** The model for live text, which may be faster than the one files use. */
   model: { id: string; name: string } | null;
+  /** A model to download that would keep live text closer to the speech. */
+  faster: { id: string; name: string; size: number; progress: number | null } | null;
+  onDownload: (id: string) => void;
   /** A language code, or "auto" to take the language of the first line. */
   language: string;
-  languageLabel: string;
   /** While true, the recorder holds the engine and no file run may start. */
   onBusy: (busy: boolean) => void;
   onClose: () => void;
