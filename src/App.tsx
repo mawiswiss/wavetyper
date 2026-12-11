@@ -1264,9 +1264,9 @@ export default function App() {
     setPanelError(null);
   };
 
-  const openHistory = async (entry: HistoryEntry) => {
+  const openHistory = async (entry: HistoryEntry, recorded = false) => {
     const b = backend.current;
-    if (!b || running || recording) return;
+    if (!b || running || (recording && !recorded)) return;
     setRecorderOpen(false);
     setHistoryError(null);
     try {
@@ -1527,7 +1527,7 @@ export default function App() {
                   .then((list) => {
                     setHistory(list);
                     const saved = list.find((e) => e.id === id);
-                    if (saved) void openHistory(saved);
+                    if (saved) void openHistory(saved, true);
                     else setRecorderOpen(false);
                   })
                   .catch((error) => reportError("Could not open the recording", error));
