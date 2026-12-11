@@ -108,10 +108,12 @@ export function DropZone({ ready, preparing, blocked, dragging, pending, summary
       </span>
       <h2>{FEATURES.mobile ? "Choose a recording" : "Drop a recording here"}</h2>
       <p className="muted">m4a, mp3, wav, mp4, flac and most other audio files</p>
-      <button type="button" className="primary large" onClick={onChoose}>
-        Choose a file…
-      </button>
-      {extra}
+      <div className="dropzone-actions">
+        <button type="button" className="primary large" onClick={onChoose}>
+          Choose a file…
+        </button>
+        {extra}
+      </div>
       {FEATURES.lite && (
         <div className="lite-notes">
           <div className="privacy">
