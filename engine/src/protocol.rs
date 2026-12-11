@@ -97,6 +97,22 @@ pub enum Event {
     Warning {
         message: String,
     },
+    /// The unfinished line of a live recording so far. The next partial of its track or its line replaces it.
+    Partial {
+        track: usize,
+        start: f64,
+        text: String,
+    },
+    /// Seconds of a live recording that are heard but not transcribed yet.
+    Backlog {
+        seconds: f64,
+    },
+    /// A microphone line was left out because the computer's sound said the same.
+    Echo,
+    Finished {
+        lines: usize,
+        elapsed: f64,
+    },
 }
 
 pub fn emit(event: &Event) {

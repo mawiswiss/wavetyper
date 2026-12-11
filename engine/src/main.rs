@@ -24,6 +24,9 @@ struct Cli {
 enum Command {
     /// Transcribe an audio file and print progress as JSON lines
     Transcribe(TranscribeArgs),
+    /// Transcribe a recording while it is made, from samples on stdin, and print lines as JSON
+    #[cfg(feature = "pro")]
+    Live(engine::pro::live::LiveArgs),
     /// Check whether a file is a model and print what it is and which runtime runs it
     Check { file: PathBuf },
     /// Decode an audio file to raw 16 kHz mono float samples, for checking the decoder
@@ -110,6 +113,11 @@ fn main() {
         Command::Transcribe(args) => {
             lower_priority();
             run::transcribe(&args, &mut |event| emit(event), &Arc::new(AtomicBool::new(false)))
+        }
+        #[cfg(feature = "pro")]
+        Command::Live(args) => {
+            lower_priority();
+            engine::pro::live::run(&args, &mut |event| emit(event))
         }
         Command::Check { file } => check(&file),
         Command::Probe => {

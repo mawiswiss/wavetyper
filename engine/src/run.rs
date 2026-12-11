@@ -20,6 +20,10 @@ pub struct TranscribeArgs {
     /// Any audio file: m4a, mp3, wav, mp4, flac, ...
     #[arg(long)]
     pub audio: PathBuf,
+    /// Another file of the same recording, read as one more track with a speaker of its own
+    #[cfg(feature = "pro")]
+    #[arg(long = "track")]
+    pub tracks: Vec<PathBuf>,
     /// The text file to write, one line per stretch of speech
     #[arg(long)]
     pub output: PathBuf,
@@ -111,9 +115,14 @@ struct SpeakerSetup<'a> {
 /// Transcribes as the arguments say, reports every step through `emit`, and ends early once `stop` is set.
 /// A failure is also emitted as an error event.
 pub fn transcribe(args: &TranscribeArgs, emit: &mut dyn FnMut(&Event), stop: &Arc<AtomicBool>) -> Result<()> {
+    #[cfg(feature = "pro")]
+    let extra = args.tracks.as_slice();
+    #[cfg(not(feature = "pro"))]
+    let extra: &[PathBuf] = &[];
     let result = run(
         &args.model,
         &args.audio,
+        extra,
         &args.output,
         !args.no_timestamps,
         &args.language,
@@ -153,6 +162,16 @@ fn threads_for(physical: usize) -> usize {
     if physical <= 4 { physical.max(1) } else { physical - 1 }
 }
 
+#[cfg(feature = "pro")]
+fn load(audio_path: &Path, extra: &[PathBuf]) -> Result<audio::Source> {
+    crate::pro::session::load(audio_path, extra)
+}
+
+#[cfg(not(feature = "pro"))]
+fn load(audio_path: &Path, _: &[PathBuf]) -> Result<audio::Source> {
+    audio::load_tracks(audio_path)
+}
+
 fn running(stop: &AtomicBool) -> Result<()> {
     if stop.load(Ordering::Relaxed) { Err(anyhow!("the transcription was stopped")) } else { Ok(()) }
 }
@@ -161,6 +180,7 @@ fn running(stop: &AtomicBool) -> Result<()> {
 fn run(
     model: &Path,
     audio_path: &Path,
+    extra: &[PathBuf],
     output: &Path,
     timestamps: bool,
     language: &str,
@@ -185,7 +205,7 @@ fn run(
 
     emit(&Event::Step { step: Step::Decode });
     let phase = Instant::now();
-    let audio::Source { tracks, video, warnings } = audio::load_tracks(audio_path)?;
+    let audio::Source { tracks, video, warnings } = load(audio_path, extra)?;
     timings.decode = phase.elapsed().as_secs_f64();
     if !warnings.is_empty() {
         emit(&Event::Warning { message: format!("The transcript leaves out audio that could not be read: {}.", warnings.join("; ")) });
