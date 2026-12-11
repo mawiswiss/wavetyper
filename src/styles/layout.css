@@ -141,6 +141,18 @@ button.tool.active {
   }
 }
 
+.topbar button.tool.new-tool,
+.topbar button.tool.new-tool:is(:hover, :active):not(:disabled) {
+  background: var(--pine);
+  color: var(--on-pine);
+}
+
+@media (hover: hover) {
+  .topbar button.tool.new-tool:hover:not(:disabled) {
+    background: var(--ink);
+  }
+}
+
 button.tool.update-tool {
   color: var(--pine);
   background: var(--pine-soft);

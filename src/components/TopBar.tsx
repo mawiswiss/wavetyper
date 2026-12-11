@@ -1,6 +1,6 @@
 import { DEVICE, FEATURES } from "../lib/ipc";
 import type { Theme } from "../lib/settings";
-import { Clock, Cube, Download, Info, Logo, Monitor, Moon, Sun } from "./icons";
+import { Clock, Cube, Download, Info, Logo, Monitor, Moon, Plus, Sun } from "./icons";
 
 type Props = {
   theme: Theme;
@@ -9,6 +9,8 @@ type Props = {
   onHistory?: () => void;
   onModels?: () => void;
   onAbout: () => void;
+  /** Back to the start screen. Left out while it shows. */
+  onNew?: () => void;
   update: string | null;
   onUpdate: () => void;
   onDesktop?: () => void;
@@ -21,7 +23,7 @@ const THEMES: { theme: Theme; title: string; icon: typeof Sun }[] = [
   { theme: "dark", title: "Dark", icon: Moon },
 ];
 
-export function TopBar({ theme, onTheme, historyOpen, onHistory, onModels, onAbout, update, onUpdate, onDesktop, busy }: Props) {
+export function TopBar({ theme, onTheme, historyOpen, onHistory, onModels, onAbout, onNew, update, onUpdate, onDesktop, busy }: Props) {
   return (
     <header className={`topbar${update || FEATURES.lite ? " has-update" : ""}`}>
       <div className="brand">
@@ -47,6 +49,12 @@ export function TopBar({ theme, onTheme, historyOpen, onHistory, onModels, onAbo
         <button type="button" className="tool update-tool" onClick={onUpdate} aria-label={update} title={update}>
           <Download />
           <span className="tool-label">{update}</span>
+        </button>
+      )}
+      {onNew && (
+        <button type="button" className="tool new-tool" onClick={onNew} disabled={busy} aria-label="New transcription" title={busy ? "Waits until the current one finishes" : "New transcription"}>
+          <Plus />
+          <span className="tool-label">New transcription</span>
         </button>
       )}
       {onHistory && (
