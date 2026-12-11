@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { fileName } from "../lib/format";
 import { FEATURES } from "../lib/ipc";
 import { Clock, Close, Folder, Wave } from "./icons";
@@ -17,9 +17,11 @@ type Props = {
   onChoose: () => void;
   onGetModel: () => void;
   onCompare: () => void;
+  /** Further ways to start, such as Pro's recorder, below the file button. */
+  extra?: ReactNode;
 };
 
-export function DropZone({ ready, preparing, blocked, dragging, pending, summary, onGo, onClear, onChoose, onGetModel, onCompare }: Props) {
+export function DropZone({ ready, preparing, blocked, dragging, pending, summary, onGo, onClear, onChoose, onGetModel, onCompare, extra }: Props) {
   useEffect(() => {
     if (!pending) return;
     const onKey = (e: KeyboardEvent) => {
@@ -109,6 +111,7 @@ export function DropZone({ ready, preparing, blocked, dragging, pending, summary
       <button type="button" className="primary large" onClick={onChoose}>
         Choose a file…
       </button>
+      {extra}
       {FEATURES.lite && (
         <div className="lite-notes">
           <div className="privacy">

@@ -33,6 +33,7 @@ Pro.
 | Converting a Hugging Face model, a remote model list | Translation, by Whisper or a local language model |
 | The mobile app for iPhone and Android, see `docs/mobile.md` | Summaries, minutes and questions to a transcript, with a local language model |
 | Sending a recording from the phone to the desktop, see `docs/handover.md` | Several keys in one purchase and an installer with preset models and settings, for institutes and organisations |
+| Playing a recording kept as several track files, in step | Recording the microphone and the computer's sound in the app, with the text while people talk |
 
 ## In this repository
 

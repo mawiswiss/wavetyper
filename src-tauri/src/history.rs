@@ -61,6 +61,9 @@ pub struct Entry {
     pub edited: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tracks: Option<usize>,
+    /// Further files of the recording, one track each, such as a live recording's computer sound.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub track_files: Vec<PathBuf>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub device: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -344,6 +347,7 @@ mod tests {
             heard: Vec::new(),
             edited: Some(false),
             tracks: None,
+            track_files: Vec::new(),
             device: None,
             timings: None,
         }

@@ -50,6 +50,8 @@ export type HistoryEntry = {
   speakers?: string[];
   speaker_colors?: number[];
   tracks?: number | null;
+  /** Further files of the recording, one track each, played together with `audio`. */
+  track_files?: string[];
   detected?: boolean;
   video?: boolean | null;
   model_id?: string | null;

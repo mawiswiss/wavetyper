@@ -1,15 +1,19 @@
-#![cfg_attr(not(mobile), allow(dead_code))]
-
 use std::path::{Path, PathBuf};
+#[cfg(mobile)]
 use std::str::FromStr;
+#[cfg(mobile)]
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use anyhow::{Context, Result, anyhow};
+#[cfg(mobile)]
+use anyhow::{Context, anyhow};
+use anyhow::Result;
 use tauri::{AppHandle, Manager};
+#[cfg(mobile)]
 use tauri_plugin_fs::{FilePath, FsExt, OpenOptions};
 
 use crate::history::{History, Kind};
 
+#[cfg(mobile)]
 /// iOS hands the app a temporary copy and Android a content URI, so the app keeps a copy of its own for playback and transcribing again.
 pub fn keep(app: &AppHandle, picked: &str) -> Result<PathBuf> {
     let source = FilePath::from_str(picked).unwrap_or_else(|never| match never {});
@@ -58,14 +62,21 @@ pub fn rebase(app: &AppHandle) {
 }
 
 /// Deletes copies left behind by a recording that was picked but never transcribed, or dropped from a full history.
+/// A recording the app made and could not add to the history stays, so a later start can still recover it.
 pub fn prune(app: &AppHandle) {
     let (Ok(dir), Ok(entries)) = (folder(app), app.state::<History>().list()) else { return };
     let Ok(folders) = std::fs::read_dir(&dir) else { return };
     for own in folders.flatten().map(|entry| entry.path()) {
-        if !entries.iter().any(|listed| current(&listed.entry.audio, &dir).is_some_and(|copy| copy.starts_with(&own))) {
+        if !entries.iter().any(|listed| current(&listed.entry.audio, &dir).is_some_and(|copy| copy.starts_with(&own))) && !holds_live_audio(&own) {
             let _ = std::fs::remove_dir_all(&own);
         }
     }
+}
+
+const WAV_HEADER: u64 = 44;
+
+fn holds_live_audio(own: &Path) -> bool {
+    ["mic.wav", "computer.wav"].iter().any(|name| std::fs::metadata(own.join(name)).is_ok_and(|m| m.len() > WAV_HEADER))
 }
 
 fn folder(app: &AppHandle) -> Result<PathBuf> {
@@ -90,11 +101,12 @@ fn opened_name(file: &std::fs::File) -> Option<String> {
     Some(name_from(&target.file_name()?.to_string_lossy()))
 }
 
-#[cfg(not(target_os = "android"))]
+#[cfg(all(mobile, not(target_os = "android")))]
 fn opened_name(_: &std::fs::File) -> Option<String> {
     None
 }
 
+#[cfg(mobile)]
 fn file_name(source: &FilePath) -> String {
     let raw = match source {
         FilePath::Path(path) => path.file_name().map(|n| n.to_string_lossy().into_owned()),
@@ -103,6 +115,7 @@ fn file_name(source: &FilePath) -> String {
     name_from(raw.as_deref().unwrap_or_default())
 }
 
+#[cfg(any(mobile, test))]
 // An Android document id such as primary:Download/a.m4a carries the folder in front of the name.
 fn name_from(raw: &str) -> String {
     let name = raw.rsplit(['/', ':']).next().unwrap_or_default().trim();
@@ -122,6 +135,18 @@ mod tests {
         assert_eq!(name_from("msf:1000000034"), "1000000034");
         assert_eq!(name_from(".."), "recording");
         assert_eq!(name_from(""), "recording");
+    }
+
+    #[test]
+    fn a_recording_with_audio_and_no_entry_is_kept_for_recovery() {
+        let own = std::env::temp_dir().join(format!("wavetyper-prune-{}", std::process::id()));
+        std::fs::create_dir_all(&own).unwrap();
+        assert!(!super::holds_live_audio(&own));
+        std::fs::write(own.join("mic.wav"), [0u8; 44]).unwrap();
+        assert!(!super::holds_live_audio(&own));
+        std::fs::write(own.join("computer.wav"), [0u8; 46]).unwrap();
+        assert!(super::holds_live_audio(&own));
+        let _ = std::fs::remove_dir_all(&own);
     }
 
     #[test]

@@ -131,6 +131,8 @@ export default function App() {
   const startLatest = useRef<(audio: string) => void>(() => {});
   const stageLatest = useRef<(audio: string) => void>(() => {});
   const [pending, setPending] = useState<string | null>(null);
+  const [recorderOpen, setRecorderOpen] = useState(false);
+  const [recording, setRecording] = useState(false);
   const [modelsFocus, setModelsFocus] = useState<"detection" | null>(null);
   const [aboutFocus, setAboutFocus] = useState<"update" | null>(null);
   const [memoryAsk, setMemoryAsk] = useState<MemoryAsk | null>(null);
@@ -173,7 +175,9 @@ export default function App() {
   const running = run.status === "running";
   const updateWait = running
     ? "Updating waits until the transcription has finished."
-    : Object.keys(downloads).length > 0 || detections.some((d) => d.downloading)
+    : recording
+      ? "Updating waits until the recording has finished."
+      : Object.keys(downloads).length > 0 || detections.some((d) => d.downloading)
       ? "Updating waits until the download has finished."
       : null;
   const updateWaitLatest = useRef(updateWait);
@@ -540,7 +544,8 @@ export default function App() {
   startLatest.current = start;
 
   const stage = (audio: string) => {
-    if (running) return;
+    if (running || recording) return;
+    setRecorderOpen(false);
     dispatch({ type: "reset" });
     setResultError(null);
     setWaiting(null);
@@ -1261,7 +1266,8 @@ export default function App() {
 
   const openHistory = async (entry: HistoryEntry) => {
     const b = backend.current;
-    if (!b || running) return;
+    if (!b || running || recording) return;
+    setRecorderOpen(false);
     setHistoryError(null);
     try {
       const opened = await b.openHistory(entry.id);
@@ -1492,7 +1498,7 @@ export default function App() {
               stats={stats}
               score={computerScore}
               disk={disk}
-              busy={running}
+              busy={running || recording}
               error={setupError ?? panelError}
               leftoverBytes={0}
               showDetails={settings.showDetails}
@@ -1505,8 +1511,33 @@ export default function App() {
             </SetupView>
           );
         }
+        if (recorderOpen && pro) {
+          const liveLanguage = model ? languageOf(model, runLanguage) : runLanguage;
+          return (
+            <pro.Recorder
+              model={model && { id: model.id, name: model.name }}
+              language={liveLanguage.code}
+              languageLabel={liveLanguage.code === "auto" ? DETECTED : languageLabel(languageKey(liveLanguage))}
+              onBusy={setRecording}
+              onClose={() => setRecorderOpen(false)}
+              onSaved={(id) => {
+                setRecording(false);
+                void backend.current
+                  ?.listHistory()
+                  .then((list) => {
+                    setHistory(list);
+                    const saved = list.find((e) => e.id === id);
+                    if (saved) void openHistory(saved);
+                    else setRecorderOpen(false);
+                  })
+                  .catch((error) => reportError("Could not open the recording", error));
+              }}
+            />
+          );
+        }
         return (
           <DropZone
+            extra={pro && !pending && <pro.RecordEntry onOpen={() => setRecorderOpen(true)} />}
             ready={model !== null || waiting !== null}
             preparing={preparing && setup ? { percent, label: `Downloading the ${MODE_NAMES[setup.mode]} models. A transcription can start once the first model is in.` } : null}
             blocked={waitBlock ?? repairBlock}
@@ -1546,7 +1577,7 @@ export default function App() {
       progress={webModel ? (downloads[webModel.id] ?? null) : null}
       error={panelError}
       problem={problem}
-      busy={running}
+      busy={running || recording}
       onDownload={() => webModel && void download(webModel.id)}
       onCancel={() => webModel && void cancelDownload(webModel.id)}
       onDelete={() => {
@@ -1574,7 +1605,7 @@ export default function App() {
       stats={stats}
       disk={disk}
       speed={speed}
-      busy={running}
+      busy={running || recording}
       folder={folder}
       onDownload={(id) => { void download(id); }}
       onCancelDownload={(id) => { void cancelDownload(id); }}
@@ -1626,10 +1657,10 @@ export default function App() {
           setAboutFocus("update");
           setPanel("about");
         }}
-        busy={running}
+        busy={running || recording}
       />
       <main>
-        {run.status !== "running" && run.status !== "done" && !firstRun && !problem && (
+        {run.status !== "running" && run.status !== "done" && !firstRun && !problem && !recording && (
         <SettingsBar
           models={models}
           modelId={settings.modelId}
@@ -1647,10 +1678,10 @@ export default function App() {
           speakerFix={speakerFix}
           onFixSpeakers={() => fixTarget && void fixSpeakers(fixTarget.backend)}
           stats={stats}
-          busy={running}
+          busy={running || recording}
         />
         )}
-        {computerScore?.level === "high" && stats && !settings.dismissed.includes("slow") && run.status !== "running" && run.status !== "done" && !firstRun && (
+        {computerScore?.level === "high" && stats && !settings.dismissed.includes("slow") && run.status !== "running" && run.status !== "done" && !firstRun && !recording && (
           <Note warn onDismiss={() => dismiss("slow")}>
             {computerScore.speed !== null
               ? `Transcriptions run very slowly on this ${DEVICE}: recent ones took about ${(1 / computerScore.speed).toFixed(1)} times as long as the recording. `
@@ -1669,7 +1700,7 @@ export default function App() {
             )}
           </Note>
         )}
-        {suggestion && !downloads[suggestion.id] && !(setup && wanted(models, setup).includes(suggestion.id)) && !settings.dismissed.includes(`better:${suggestion.id}`) && run.status !== "running" && run.status !== "done" && !firstRun && (
+        {suggestion && !downloads[suggestion.id] && !(setup && wanted(models, setup).includes(suggestion.id)) && !settings.dismissed.includes(`better:${suggestion.id}`) && run.status !== "running" && run.status !== "done" && !firstRun && !recording && (
           <Note onDismiss={() => dismiss(`better:${suggestion.id}`)}>
             {suggestion.name} would transcribe more accurately and fits this {DEVICE} right now.{" "}
             <button type="button" className="inline-link" onClick={() => void download(suggestion.id)}>
@@ -1728,7 +1759,7 @@ export default function App() {
             stats={stats}
             score={computerScore}
             disk={disk}
-            busy={running}
+            busy={running || recording}
             error={setupError}
             leftoverBytes={leftoverBytes}
             onApply={applySetup}
@@ -1797,7 +1828,7 @@ export default function App() {
         open={historyOpen}
         entries={shownHistory}
         languageName={languageName}
-        busy={running}
+        busy={running || recording}
         error={historyError}
         onOpen={openHistory}
         onLocate={locateTranscript}

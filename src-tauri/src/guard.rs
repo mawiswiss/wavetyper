@@ -136,6 +136,36 @@ pub fn can_keep_recording(free_disk: u64, size: u64) -> Result<(), String> {
     ))
 }
 
+#[cfg(any(feature = "pro", test))]
+/// A live recording keeps 16-bit samples at 16 kHz of the microphone and the computer's sound.
+pub const LIVE_BYTES_PER_HOUR: u64 = 2 * 16_000 * 2 * 3600;
+#[cfg(any(feature = "pro", test))]
+/// Past this many seconds behind, a live transcription stops and the recording goes on.
+pub const LIVE_BACKLOG_LIMIT: f64 = 600.0;
+#[cfg(any(feature = "pro", test))]
+/// The audio a live transcription holds at its backlog limit, as 32-bit samples of two tracks.
+const LIVE_BACKLOG_RAM: u64 = LIVE_BACKLOG_LIMIT as u64 * 2 * 16_000 * 4;
+
+#[cfg(any(feature = "pro", test))]
+/// Before a live recording: room on disk for an hour of it, and memory for the model plus the most audio it may fall behind by.
+pub fn can_start_live(free_disk: u64, free: u64, model_ram: u64) -> Result<(), String> {
+    if LIVE_BYTES_PER_HOUR.saturating_add(DISK_MINIMUM) > free_disk {
+        return Err(format!(
+            "Not enough storage to record: an hour needs {} plus {} to spare, and {} is free.",
+            gb(LIVE_BYTES_PER_HOUR),
+            gb(DISK_MINIMUM),
+            gb(free_disk)
+        ));
+    }
+    can_start(free, model_run_ram(model_ram).saturating_add(LIVE_BACKLOG_RAM))
+}
+
+#[cfg(any(feature = "pro", test))]
+/// During a live recording: below this, the recording stops and keeps what it has.
+pub fn live_disk_low(free_disk: u64) -> bool {
+    free_disk < DISK_MINIMUM
+}
+
 pub fn can_update(free_disk: u64) -> Result<(), String> {
     if free_disk >= DISK_MINIMUM {
         return Ok(());
@@ -360,5 +390,21 @@ mod tests {
     #[test]
     fn the_floor_is_overridable_for_tests() {
         assert_eq!(memory_floor(), DEFAULT_MEMORY_FLOOR);
+    }
+
+    #[test]
+    fn a_live_recording_needs_an_hour_of_disk_and_the_model_with_its_backlog() {
+        let enough_disk = LIVE_BYTES_PER_HOUR + DISK_MINIMUM;
+        let model = 2 * GIB;
+        let needed = model_run_ram(model) + LIVE_BACKLOG_RAM + RUN_HEADROOM;
+        assert!(can_start_live(enough_disk, needed, model).is_ok());
+        assert!(can_start_live(enough_disk - 1, needed, model).unwrap_err().contains("storage"));
+        assert!(can_start_live(enough_disk, needed - 1, model).unwrap_err().contains("memory"));
+    }
+
+    #[test]
+    fn a_live_recording_stops_once_the_disk_runs_low() {
+        assert!(live_disk_low(DISK_MINIMUM - 1));
+        assert!(!live_disk_low(DISK_MINIMUM));
     }
 }

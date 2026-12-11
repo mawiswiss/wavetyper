@@ -55,6 +55,11 @@ place first, because tauri-build refuses to compile the app without either.
   For `universal-apple-darwin` it builds both Apple slices, keeps each one,
   since tauri-build checks for them while it compiles the app per slice, and
   joins them with `lipo` for the bundle.
+- A Pro build sets `WAVETYPER_ENGINE_FEATURES=pro` beside `--features pro`, so
+  every engine it bundles carries the `live` command. Locally:
+  `WAVETYPER_ENGINE_FEATURES=pro pnpm tauri build --features pro --config pro/app/tauri.pro.json`.
+  That config adds the macOS permission texts for the microphone and the
+  computer's sound, so the free app never asks for them.
 - `GGML_NATIVE=OFF` keeps whisper.cpp at an AVX2 baseline on Windows and Linux. Without
   it the build optimises for the CI machine, which may have AVX-512, and the
   binary then crashes on laptops without it. On MSVC that baseline also needs

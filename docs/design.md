@@ -264,10 +264,18 @@ because progress reporting and other work are outside those stages.
   the model that finishes clears the mark.
 - `worker.rs`: the engine of a run, as the sidecar on the desktop or as a
   thread of the app on phones, with its output as the events `run.rs` reads.
-- `recordings.rs`: on phones, the app's own copy of each picked recording,
-  see `docs/mobile.md`.
+- `recordings.rs`: the app's own recordings under `recordings/<id>/`: on
+  phones a copy of each picked recording, see `docs/mobile.md`, and on the
+  desktop what Pro records. Deleting the last entry that names one deletes
+  its folder, and a folder no entry names goes at the next start.
+- A history entry may name further track files beside its audio, as a live
+  recording keeps the microphone and the computer's sound apart. A rerun passes
+  each to the engine as `--track`, so each file is one speaker, and the player
+  plays them in step with the first, each in both ears.
 - `stall.rs`: decides from the engine's events, CPU time and disk reads
   whether it is stuck, as a pure function with tests. The guard tick feeds it.
+  A live recording's engine reports its backlog every second, so silence is
+  never a stall.
 - `history.rs`: every finished run, and every stopped run with at least one
   line, lands in `history.json` in the app data folder, newest first, at most
   500 entries. It indexes the private JSON records. Each record also keeps its
@@ -311,7 +319,10 @@ because progress reporting and other work are outside those stages.
   preference in private records. Exports text, SRT and WebVTT to a path chosen
   in the save dialog. Legacy text files keep their existing edit checks.
 - `guard.rs`: the safety rules as pure functions over numbers, fed by
-  `sysinfo`. Before a run, free memory must cover the model's memory need,
+  `sysinfo`. A live recording needs room on disk for an hour of it plus 1 GB,
+  and memory for the model plus the 10 minutes of audio it may fall behind by.
+  Below 1 GB of free disk it stops and keeps what it has. Past 10 minutes
+  behind, or near the memory floor, only its text stops: the recording goes on. Before a run, free memory must cover the model's memory need,
   plus 192 MB for word timing, or the speaker detection's when that is
   larger: 1.5 GB for the basic one, and for the better one 512 MB plus 512 KB
   per second of audio, about 3.9 GB for 107 minutes. On top come an estimate of

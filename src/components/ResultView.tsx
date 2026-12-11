@@ -192,6 +192,7 @@ export function ResultView(props: Props) {
   const [chosenFormat, setFormat] = useState<string>("txt");
   const proFormats = useProFormats();
   const [src, setSrc] = useState<string | null>(null);
+  const [trackSrcs, setTrackSrcs] = useState<string[]>([]);
   const [unplayable, setUnplayable] = useState(false);
   const [playerError, setPlayerError] = useState<string | null>(null);
   const [heard, setHeard] = useState<Playing>({ lines: [], main: -1 });
@@ -264,6 +265,26 @@ export function ResultView(props: Props) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run.audio, audioMissing]);
+
+  const trackKey = run.trackFiles.join("\n");
+  useEffect(() => {
+    setTrackSrcs([]);
+    if (audioMissing || run.trackFiles.length === 0) return;
+    let active = true;
+    let loaded: string[] = [];
+    Promise.all(run.trackFiles.map(audioUrl))
+      .then((urls) => {
+        if (!active) return urls.forEach(releaseAudioUrl);
+        loaded = urls;
+        setTrackSrcs(urls);
+      })
+      .catch(() => active && onLog("warn", "could not load a further track of the recording"));
+    return () => {
+      active = false;
+      loaded.forEach(releaseAudioUrl);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trackKey, audioMissing]);
 
   useEffect(() => {
     setHit(0);
@@ -780,7 +801,9 @@ export function ResultView(props: Props) {
             <AudioPlayer
               ref={player}
               src={src}
+              tracks={trackSrcs}
               path={run.audio}
+              trackPaths={run.trackFiles}
               onTime={onTime}
               onFrame={playhead.set}
               onSeek={onSeek}

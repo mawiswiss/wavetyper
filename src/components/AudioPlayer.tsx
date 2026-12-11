@@ -8,7 +8,10 @@ export type PlayerHandle = { seek: (seconds: number, play?: boolean) => void; to
 
 type Props = {
   src: string;
+  /** Further tracks of the same recording, played in step with `src`. */
+  tracks?: string[];
   path?: string;
+  trackPaths?: string[];
   onTime: (seconds: number, playing: boolean) => void;
   onFrame?: (seconds: number) => void;
   onSeek: (seconds: number) => void;
@@ -21,6 +24,7 @@ const SPEEDS = [1, 1.5, 2];
 const MAX_BUCKETS = 1000;
 const SMALL_STEP = 5;
 const BIG_STEP = 30;
+const DRIFT = 0.05;
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 const token = (name: string) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
@@ -43,6 +47,12 @@ const Bars = memo(function Bars({ heights, played, hovered }: { heights: number[
   );
 });
 
+function louder(tracks: (number[] | null)[]): number[] | null {
+  const found = tracks.filter((t): t is number[] => !!t && t.length > 0);
+  if (found.length === 0) return null;
+  return found[0].map((_, i) => Math.max(...found.map((t) => t[i] ?? 0)));
+}
+
 function resample(peaks: number[], count: number): number[] {
   const top = Math.max(0.05, ...peaks);
   return Array.from({ length: count }, (_, i) => {
@@ -54,8 +64,9 @@ function resample(peaks: number[], count: number): number[] {
   });
 }
 
-export const AudioPlayer = forwardRef<PlayerHandle, Props>(function AudioPlayer({ src, path, onTime, onFrame, onSeek, onReady, onFail, onPlaybackError }, ref) {
+export const AudioPlayer = forwardRef<PlayerHandle, Props>(function AudioPlayer({ src, tracks = [], path, trackPaths = [], onTime, onFrame, onSeek, onReady, onFail, onPlaybackError }, ref) {
   const audio = useRef<HTMLAudioElement>(null);
+  const followers = useRef<(HTMLAudioElement | null)[]>([]);
   const slider = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
   const [playing, setPlaying] = useState(false);
@@ -90,20 +101,21 @@ export const AudioPlayer = forwardRef<PlayerHandle, Props>(function AudioPlayer(
     setStarted(false);
   }, [path]);
 
+  const others = trackPaths.join("\n");
   useEffect(() => {
     if (!path || count === 0) return;
     let active = true;
     const timer = setTimeout(() => {
       getBackend()
-        .then((backend) => backend.audioPeaks(path, count))
-        .then((result) => active && setPeaks(result && result.length > 0 ? result : null))
+        .then((backend) => Promise.all([path, ...(others ? others.split("\n") : [])].map((p) => backend.audioPeaks(p, count))))
+        .then((all) => active && setPeaks(louder(all)))
         .catch(() => active && setPeaks(null));
     }, 250);
     return () => {
       active = false;
       clearTimeout(timer);
     };
-  }, [path, count]);
+  }, [path, others, count]);
 
   const heights = useMemo(() => {
     if (!peaks || count === 0) return null;
@@ -120,12 +132,25 @@ export const AudioPlayer = forwardRef<PlayerHandle, Props>(function AudioPlayer(
       if (a) {
         setTime(a.currentTime);
         frame.current?.(a.currentTime);
+        follow(!a.paused);
       }
       id = requestAnimationFrame(tick);
     };
     id = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(id);
   }, [playing]);
+
+  const follow = (playing: boolean) => {
+    const lead = audio.current;
+    if (!lead) return;
+    for (const track of followers.current) {
+      if (!track) continue;
+      track.playbackRate = lead.playbackRate;
+      if (Math.abs(track.currentTime - lead.currentTime) > DRIFT && lead.currentTime <= track.duration) track.currentTime = lead.currentTime;
+      if (playing && track.paused && lead.currentTime < track.duration) void track.play().catch(() => undefined);
+      if (!playing && !track.paused) track.pause();
+    }
+  };
 
   const play = () => {
     void audio.current?.play().then(() => onPlaybackError(null)).catch((error) => onPlaybackError(`Could not play the recording: ${String(error)}`));
@@ -230,16 +255,26 @@ export const AudioPlayer = forwardRef<PlayerHandle, Props>(function AudioPlayer(
           onReady(e.currentTarget.duration);
         }}
         onTimeUpdate={(e) => {
+          follow(!e.currentTarget.paused);
           setTime(e.currentTarget.currentTime);
           onTime(e.currentTarget.currentTime, !e.currentTarget.paused);
         }}
         onPlay={() => {
+          follow(true);
           setPlaying(true);
           setStarted(true);
         }}
-        onPause={() => setPlaying(false)}
+        onPause={() => {
+          follow(false);
+          setPlaying(false);
+        }}
+        onSeeked={(e) => follow(!e.currentTarget.paused)}
+        onRateChange={(e) => follow(!e.currentTarget.paused)}
         onError={onFail}
       />
+      {tracks.map((track, i) => (
+        <audio key={track} ref={(el) => void (followers.current[i] = el)} src={track} preload="auto" />
+      ))}
       <button type="button" className="play" onClick={toggle} aria-label={playing ? "Pause" : "Play"}>
         {playing ? <Pause size={20} /> : <Play size={20} />}
       </button>

@@ -36,7 +36,8 @@ jobs:
         run: |
           if [ -n "$KEY" ]; then
             echo "key=yes" >> "$GITHUB_OUTPUT"
-            echo "PRO_ARGS=--features pro" >> "$GITHUB_ENV"
+            echo "PRO_ARGS=--features pro --config pro/app/tauri.pro.json" >> "$GITHUB_ENV"
+            echo "WAVETYPER_ENGINE_FEATURES=pro" >> "$GITHUB_ENV"
           else
             echo "No Pro deploy key, building the free app."
           fi

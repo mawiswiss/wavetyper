@@ -159,6 +159,19 @@ export const Pause = (p: Props) => (
   </Icon>
 );
 
+export const Mic = (p: Props) => (
+  <Icon {...p}>
+    <rect x="9" y="3" width="6" height="11" rx="3" />
+    <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
+  </Icon>
+);
+
+export const Stop = (p: Props) => (
+  <Icon {...p}>
+    <rect x="6" y="6" width="12" height="12" rx="2" />
+  </Icon>
+);
+
 export const Plus = (p: Props) => (
   <Icon {...p}>
     <path d="M12 5v14M5 12h14" />
