@@ -98,6 +98,25 @@ export function modelFor(models: ModelStatus[], setup: Setup | null, language: S
   return best(usable.filter((m) => speaks(m, language))) ?? best(usable.filter(multilingual)) ?? lightest;
 }
 
+/** A model with a light decoder, such as large-v3-turbo, decodes several times faster than large-v3 and keeps up with speech. */
+function quick(m: ModelStatus): boolean {
+  return /turbo|distil/.test(m.architecture ?? "");
+}
+
+/**
+ * The model for live text: the run's model when it keeps up, else an installed quick model for the language.
+ * When none is installed, `faster` names one to download.
+ */
+export function liveModelFor(models: ModelStatus[], chosen: ModelStatus | null, language: SetupLanguage): { model: ModelStatus | null; faster: ModelStatus | null } {
+  const slow = (m: ModelStatus) => /large|medium/.test(m.architecture ?? "") && !quick(m);
+  if (!chosen || !slow(chosen)) return { model: chosen, faster: null };
+  const fits = (m: ModelStatus) => quick(m) && !m.too_heavy && !m.custom && (speaks(m, language) || multilingual(m));
+  const pick = (list: ModelStatus[]) => list.find((m) => speaks(m, language)) ?? list.find(multilingual) ?? null;
+  const installed = pick(models.filter((m) => m.installed && fits(m)));
+  if (installed) return { model: installed, faster: null };
+  return { model: chosen, faster: pick(models.filter((m) => !m.installed && m.url && fits(m))) };
+}
+
 /** A model to download that Automatic would take over its current choice, on this computer right now. */
 export function betterDownload(models: ModelStatus[], setup: Setup | null, language: SetupLanguage, resources: Resources | null): ModelStatus | null {
   const current = modelFor(models, setup, language, "auto", resources);
