@@ -20,6 +20,8 @@ required-features = ["whisper"]
 default = ["whisper"]
 whisper = ["dep:whisper-rs", "dep:symphonia", "dep:rubato", "dep:clap", "dep:env_logger", "dep:log", "dep:num_cpus", "dep:libloading", "dep:sha2"]
 vulkan = ["whisper", "whisper-rs/vulkan"]
+# The private Pro module, which builds only with its repository checked out at pro/.
+pro = ["whisper"]
 
 [dependencies]
 anyhow = "1"

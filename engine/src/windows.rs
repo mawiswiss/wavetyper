@@ -1,10 +1,10 @@
 use crate::RATE;
 
-const FRAME: usize = RATE / 10;
-const PAUSE_FRAMES: usize = 6;
-const BREATH_FRAMES: usize = 2;
-const MARGIN_FRAMES: usize = 2;
-const SHORTEST_FRAMES: usize = 15;
+pub(crate) const FRAME: usize = RATE / 10;
+pub(crate) const PAUSE_FRAMES: usize = 6;
+pub(crate) const BREATH_FRAMES: usize = 2;
+pub(crate) const MARGIN_FRAMES: usize = 2;
+pub(crate) const SHORTEST_FRAMES: usize = 15;
 
 pub const DEFAULT_MIN_SECONDS: f32 = 5.0;
 pub const DEFAULT_MAX_SECONDS: f32 = 23.0;
@@ -130,9 +130,9 @@ pub fn split_explained(audio: &[f32], min_seconds: f32, max_seconds: f32) -> Vec
         .collect()
 }
 
-const DIGITAL_SILENCE_DB: f32 = -70.0;
+pub(crate) const DIGITAL_SILENCE_DB: f32 = -70.0;
 
-fn quiet_threshold(level: &[f32]) -> f32 {
+pub(crate) fn quiet_threshold(level: &[f32]) -> f32 {
     let mut audible: Vec<f32> = level.iter().copied().filter(|db| *db > DIGITAL_SILENCE_DB).collect();
     if audible.is_empty() {
         return DIGITAL_SILENCE_DB;
@@ -146,11 +146,11 @@ fn quiet_threshold(level: &[f32]) -> f32 {
     floor + ((speech - floor) * 0.3).max(3.0)
 }
 
-fn audible(samples: &[f32], threshold: f32) -> bool {
+pub(crate) fn audible(samples: &[f32], threshold: f32) -> bool {
     samples.chunks(FRAME).any(|frame| decibels(rms(frame)) >= threshold)
 }
 
-fn quiet_runs(level: &[f32], threshold: f32, shortest: usize) -> Vec<(usize, usize)> {
+pub(crate) fn quiet_runs(level: &[f32], threshold: f32, shortest: usize) -> Vec<(usize, usize)> {
     let mut found = Vec::new();
     let mut run_start = None;
     for (i, db) in level.iter().chain(std::iter::once(&f32::MAX)).enumerate() {
@@ -168,16 +168,16 @@ fn quiet_runs(level: &[f32], threshold: f32, shortest: usize) -> Vec<(usize, usi
     found
 }
 
-fn rms(samples: &[f32]) -> f32 {
+pub(crate) fn rms(samples: &[f32]) -> f32 {
     let energy: f32 = samples.iter().map(|s| s * s).sum();
     (energy / samples.len() as f32).sqrt()
 }
 
-fn decibels(amplitude: f32) -> f32 {
+pub(crate) fn decibels(amplitude: f32) -> f32 {
     20.0 * (amplitude + 1e-9).log10()
 }
 
-fn argmin(values: &[f32]) -> usize {
+pub(crate) fn argmin(values: &[f32]) -> usize {
     let mut best = 0;
     for (i, v) in values.iter().enumerate() {
         if *v < values[best] {
