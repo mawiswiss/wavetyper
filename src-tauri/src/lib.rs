@@ -636,6 +636,8 @@ pub fn run() {
             pro::live::live_finish_now,
             #[cfg(all(feature = "pro", desktop))]
             pro::live::live_status,
+            #[cfg(all(feature = "pro", desktop))]
+            pro::live::live_mute,
 
         ])
         .build(context)
