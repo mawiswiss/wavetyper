@@ -359,12 +359,12 @@ top bar picks one.
 - On the first start, with no setup saved and no model installed, the setup
   view takes the place of the drop zone and the settings row. See "Setup".
 - The top bar holds the app name with "Offline processing", "History",
-  "Models", the appearance switch and the About dialog. About lists the
-  features, led by the statement that nothing leaves the computer, then the
-  licence, the systems, how to support it and, below them in the same column,
-  "Made by" with the people behind the app and their role (`PEOPLE` in
-  `lib/about.ts`). The whole entry opens the person's page when there is one,
-  and looks the same when not.
+  "Models", the appearance switch and the About dialog. Away from the start
+  screen it leads with "New transcription", filled in `pine`, which clears the
+  result, a staged file or the recorder and shows the drop zone. It waits while
+  a run or a recording is going. About lists the
+  features, led by the statement that nothing leaves the computer, then who
+  makes the app, the licence, the systems and how to support it.
 - Updates have their own card in About, under the features
   (`UpdateSection.tsx`): the installed version and "Check for updates", then
   "Version X is available" with "Update and restart" and "What's new", which
@@ -499,9 +499,9 @@ top bar picks one.
 - A card with icons for export, copy text, transcribe again and close, each
   named in a tooltip. Legacy text files also have a show in folder icon.
   Copying turns its icon
-  into a check. "Transcribe another" is a plus to the right of the
-  card. Close and the plus both bring back the settings row and the drop
-  zone.
+  into a check. Close and "New transcription" in the top bar both bring back
+  the settings row and the drop zone. The phone has no such button in its top
+  bar, so its card ends with "Transcribe another".
 - The title starts as the recording's name. The pencil or a double-click
   changes the title in the private record. The recording keeps its name.
   Legacy text files still rename with the title.

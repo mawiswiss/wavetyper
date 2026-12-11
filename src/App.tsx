@@ -1424,7 +1424,7 @@ export default function App() {
             detectionInstalled={speakerBackend !== null}
             onSetUpDetection={setUpDetection}
             onClose={() => dispatch({ type: "reset" })}
-            onAnother={() => dispatch({ type: "reset" })}
+            onAnother={FEATURES.mobile ? () => dispatch({ type: "reset" }) : undefined}
           >
             {FEATURES.lite && <DesktopPromo transcribed={run.audioSeconds} full={run.fullSeconds} onDesktop={compareDesktop} />}
           </ResultView>
@@ -1670,6 +1670,16 @@ export default function App() {
           setPanel("about");
         }}
         busy={running || recording}
+        onNew={
+          FEATURES.mobile || (run.status === "idle" && !recorderOpen && !pending)
+            ? undefined
+            : () => {
+                dispatch({ type: "reset" });
+                setRecorderOpen(false);
+                setPending(null);
+                setHistoryOpen(false);
+              }
+        }
       />
       <main>
         {run.status !== "running" && run.status !== "done" && !firstRun && !problem && !recording && (

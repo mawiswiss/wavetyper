@@ -31,7 +31,8 @@ type Props = {
   detectionInstalled: boolean;
   onSetUpDetection: () => void;
   onClose: () => void;
-  onAnother: () => void;
+  /** The top bar has New transcription on the desktop, so only the phone passes this. */
+  onAnother?: () => void;
   children?: ReactNode;
 };
 
@@ -671,10 +672,12 @@ export function ResultView(props: Props) {
                 <Close size={20} />
               </button>
             </Tooltip>
-            <button type="button" className="primary another" onClick={onAnother}>
-              <Plus size={20} />
-              Transcribe another
-            </button>
+            {onAnother && (
+              <button type="button" className="primary another" onClick={onAnother}>
+                <Plus size={20} />
+                Transcribe another
+              </button>
+            )}
           </div>
         </div>
         <p className="meta-line data">
