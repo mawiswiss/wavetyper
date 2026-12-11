@@ -267,7 +267,8 @@ because progress reporting and other work are outside those stages.
 - `recordings.rs`: the app's own recordings under `recordings/<id>/`: on
   phones a copy of each picked recording, see `docs/mobile.md`, and on the
   desktop what Pro records. Deleting the last entry that names one deletes
-  its folder, and a folder no entry names goes at the next start.
+  its folder, and a folder no entry names goes at the next start, unless it
+  holds a recording Pro made that recovery could not add to the history yet.
 - A history entry may name further track files beside its audio, as a live
   recording keeps the microphone and the computer's sound apart. A rerun passes
   each to the engine as `--track`, so each file is one speaker, and the player
