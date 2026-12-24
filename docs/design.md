@@ -368,8 +368,8 @@ top bar picks one.
   a run or a recording is going. About lists the
   features, led by the statement that nothing leaves the computer, then the
   licence, the systems and, below them in the same column, "Made by" with the
-  people behind the app, their role and a link on the name (`PEOPLE` in
-  `lib/about.ts`). GitHub and the website have a button each beside the
+  people behind the app and their role (`PEOPLE` in `lib/about.ts`). The whole
+  entry opens the person's page when there is one, and looks the same when not. GitHub and the website have a button each beside the
   licence of the code. A build with the Pro module shows a badge on the right
   of About's header, or below the title in a narrow window: the edition, and
   who holds the licence or how to get one. A click closes About and opens the

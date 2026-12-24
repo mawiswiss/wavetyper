@@ -127,27 +127,34 @@ export function AboutDialog(props: Props) {
             </div>
             <h3>Made by</h3>
             <ul className="people">
-              {PEOPLE.map((person) => (
-                <li key={person.name}>
-                  {person.portrait ? (
-                    <img className="avatar" src={person.portrait} alt="" width={48} height={48} />
-                  ) : (
-                    <span className="avatar">
-                      <User size={20} />
+              {PEOPLE.map(({ name, role, portrait, url }) => {
+                const card = (
+                  <>
+                    {portrait ? (
+                      <img className="avatar" src={portrait} alt="" width={48} height={48} />
+                    ) : (
+                      <span className="avatar">
+                        <User size={20} />
+                      </span>
+                    )}
+                    <span>
+                      <strong>{name}</strong>
+                      <small>{role}</small>
                     </span>
-                  )}
-                  <div>
-                    {person.url ? (
-                      <button type="button" className="inline-link" title={new URL(person.url).hostname} onClick={() => onOpenUrl(person.url!)}>
-                        {person.name}
+                  </>
+                );
+                return (
+                  <li key={name}>
+                    {url ? (
+                      <button type="button" className="person" title={new URL(url).hostname} onClick={() => onOpenUrl(url)}>
+                        {card}
                       </button>
                     ) : (
-                      <strong>{person.name}</strong>
+                      <div className="person">{card}</div>
                     )}
-                    <p>{person.role}</p>
-                  </div>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ul>
           </section>
           {FEATURES.updates && (
