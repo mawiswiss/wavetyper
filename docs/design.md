@@ -368,8 +368,13 @@ top bar picks one.
   a run or a recording is going. About lists the
   features, led by the statement that nothing leaves the computer, then the
   licence, the systems and, below them in the same column, "Made by" with the
-  people behind the app, their role and plain text links (`PEOPLE` in
-  `lib/about.ts`). Its last line names the company that owns it, without a link.
+  people behind the app, their role and a link on the name (`PEOPLE` in
+  `lib/about.ts`). GitHub and the website have a button each beside the
+  licence of the code. A build with the Pro module shows a badge on the right
+  of About's header, or below the title in a narrow window: the edition, and
+  who holds the licence or how to get one. A click closes About and opens the
+  licence dialog. The last line names the
+  company that owns the app, without a link.
 - Updates have their own card in About, under the features
   (`UpdateSection.tsx`): the installed version and "Check for updates", then
   "Version X is available" with "Update and restart" and "What's new", which
@@ -736,8 +741,11 @@ high", whose tooltip says what to do. During a run, the RAM figure adds "(Transc
 the part the engine process holds. On the right, a build
 with the Pro module names the licence: "Free version - built by an Indie Dev"
 before 1.0, then "Get Pro features", or "wavetyper Pro" with the licensee. A
-click opens the licence dialog: a note that Pro is in the works, the Pro
-features with "Get Pro" and "Enter key", or the details with "Remove". Without
+click opens the licence dialog, a `pine-soft` head with the state in a sentence
+over a body with the rest: before 1.0 an invitation to get involved, which
+opens the website's Pro section and names no feature, then the Pro features with
+"Get Pro" and "Enter key", or the details of the
+licence with a small link that removes it from this computer. Without
 the module that side stays empty.
 
 ## Later
