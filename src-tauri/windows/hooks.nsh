@@ -14,4 +14,19 @@
     Delete "$FormerDir\uninstall.exe"
     RMDir "$FormerDir"
   ${EndIf}
+
+  ; The installer remembers its folder under the publisher's name, which was marcwieland before the company.
+  Var /GLOBAL EarlierDir
+  ReadRegStr $EarlierDir HKCU "Software\marcwieland\${PRODUCTNAME}" ""
+  ${If} $EarlierDir != ""
+    ${If} $INSTDIR == "$LOCALAPPDATA\${PRODUCTNAME}"
+      StrCpy $INSTDIR $EarlierDir
+      SetOutPath $INSTDIR
+    ${EndIf}
+  ${EndIf}
+!macroend
+
+!macro NSIS_HOOK_POSTINSTALL
+  DeleteRegKey HKCU "Software\marcwieland\${PRODUCTNAME}"
+  DeleteRegKey /ifempty HKCU "Software\marcwieland"
 !macroend

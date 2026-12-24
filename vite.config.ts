@@ -42,6 +42,7 @@ const webHead = {
       isAccessibleForFree: true,
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
       author: { "@type": "Person", name: "Marc Wieland", url: "https://marcwieland.name" },
+      publisher: { "@type": "Organization", name: "MaWi Horizons LLC" },
       sameAs: "https://github.com/mawiswiss/wavetyper",
     };
     return {

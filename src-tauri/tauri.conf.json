@@ -30,6 +30,8 @@
   },
   "bundle": {
     "active": true,
+    "publisher": "MaWi Horizons LLC",
+    "copyright": "© 2026 MaWi Horizons LLC",
     "targets": ["app", "dmg", "nsis"],
     "externalBin": ["binaries/wavetyper-engine"],
     "icon": [
