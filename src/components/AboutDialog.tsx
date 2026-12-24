@@ -95,6 +95,23 @@ export function AboutDialog(props: Props) {
             <h3>About the app</h3>
             <div className="fact">
               <span className="fact-icon">
+                <User size={20} />
+              </span>
+              <div>
+                <strong>Made by an indie-developer</strong>
+                <p>{AUTHOR} builds and maintains wavetyper independently.</p>
+                <div className="actions">
+                  <button type="button" className="small" onClick={() => onOpenUrl(WEBSITE)}>
+                    <Globe size={16} /> Website
+                  </button>
+                  <button type="button" className="small" onClick={() => onOpenUrl(GITHUB)}>
+                    <Code size={16} /> GitHub
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div className="fact">
+              <span className="fact-icon">
                 <Code size={20} />
               </span>
               <div>
