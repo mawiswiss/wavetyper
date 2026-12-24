@@ -44,7 +44,7 @@ identifier `name.marcwieland.wavetyper`:
   both. It keeps each as a WAV file under `recordings/<id>/` and transcribes
   it on the computer while it records. Nothing of it leaves the computer.
 - With Pro unlocked, `licence.json` holds the key and the signed licence with
-  the buyer's name. Removing Pro in About deletes it.
+  the buyer's name. Removing Pro in the licence dialog deletes it.
 
 Deleting an entry in History removes its transcript, and the recording too
 when the app made it. Exports and a recording the person brought stay where

@@ -729,8 +729,12 @@ start again as "Speaker 1" and so on.
 One line with CPU and RAM in whole numbers, their meters `pine`, `warn` from
 70% and `danger` from 90%. The two upper levels add the word "High" or "Very
 high", whose tooltip says what to do. During a run, the RAM figure adds "(Transcription uses 1 GB)",
-the part the engine process holds. The copyright line on the right opens the
-support dialog.
+the part the engine process holds. On the right, a build
+with the Pro module names the licence: "Free version - built by an Indie Dev"
+before 1.0, then "Get Pro features", or "wavetyper Pro" with the licensee. A
+click opens the licence dialog: a note that Pro is in the works, the Pro
+features with "Get Pro" and "Enter key", or the details with "Remove". Without
+the module that side stays empty.
 
 ### Support
 

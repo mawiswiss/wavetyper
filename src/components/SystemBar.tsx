@@ -1,12 +1,11 @@
 import { FEATURES } from "../lib/ipc";
 import type { ReactNode } from "react";
-import { AUTHOR, YEAR } from "../lib/about";
 import { level, memoryLevel, type Level } from "../lib/fit";
 import { wholeGb } from "../lib/format";
 import type { Stats } from "../lib/types";
 import { Tooltip } from "./Tooltip";
 
-type Props = { stats: Stats | null; running: boolean; onCredit: () => void };
+type Props = { stats: Stats | null; running: boolean; children?: ReactNode };
 
 function Meter({ value, state }: { value: number; state: Level }) {
   const clamped = Math.min(1, Math.max(0, value));
@@ -45,21 +44,13 @@ function Stat({ note, state, children }: { note: string | null; state: Level; ch
   );
 }
 
-export function SystemBar({ stats, running, onCredit }: Props) {
-  const credit = (
-    <button type="button" className="credit" onClick={onCredit}>
-      © {YEAR} · <span className="credit-more">Developed by </span>
-      {AUTHOR}
-    </button>
-  );
-  if (!FEATURES.systemStats) {
-    return <footer className="system">{credit}</footer>;
-  }
+export function SystemBar({ stats, running, children }: Props) {
+  if (!FEATURES.systemStats) return null;
   if (!stats) {
     return (
       <footer className="system">
         <span className="muted">Reading memory and processor use…</span>
-        {credit}
+        {children}
       </footer>
     );
   }
@@ -76,7 +67,7 @@ export function SystemBar({ stats, running, onCredit }: Props) {
         RAM <Meter value={ram} state={ramState} /> {wholeGb(stats.memory_used).replace(" GB", "")} of {wholeGb(stats.memory_total)}
         {running && stats.engine_memory > 0 && <span className="muted"> (the transcription uses {wholeGb(stats.engine_memory)})</span>}
       </Stat>
-      {credit}
+      {children}
     </footer>
   );
 }
