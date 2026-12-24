@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { AUTHOR, GITHUB, PEOPLE, YEAR } from "../lib/about";
+import { COMPANY, GITHUB, PEOPLE, YEAR } from "../lib/about";
 import { DEVICE, FEATURES } from "../lib/ipc";
 import type { UpdateState } from "../lib/update";
-import { Check, Close, Code, Heart, Mark, Monitor, User } from "./icons";
+import { Check, Close, Code, Mark, Monitor, User } from "./icons";
 import { UpdateSection } from "./UpdateSection";
 
 type Props = {
@@ -17,7 +17,6 @@ type Props = {
   onInstallUpdate: (version: string) => void;
   onOpenUrl: (url: string) => void;
   onDesktop: () => void;
-  onSupport: () => void;
   onDev?: () => void;
   onClose: () => void;
 };
@@ -49,7 +48,7 @@ const LIST = FEATURES.lite
 ];
 
 export function AboutDialog(props: Props) {
-  const { version, onOpenUrl, onDesktop, onSupport, onClose } = props;
+  const { version, onOpenUrl, onDesktop, onClose } = props;
   const [v, setV] = useState("");
   const [versionError, setVersionError] = useState<string | null>(null);
   useEffect(() => {
@@ -92,33 +91,16 @@ export function AboutDialog(props: Props) {
             <h3>About the app</h3>
             <div className="fact">
               <span className="fact-icon">
-                <User size={20} />
-              </span>
-              <div>
-                <strong>Made by an indie-developer</strong>
-                <p>{AUTHOR} builds and maintains wavetyper independently.</p>
-                <div className="actions">
-                  <button type="button" className="small" onClick={() => onOpenUrl(WEBSITE)}>
-                    <Globe size={16} /> Website
-                  </button>
-                  <button type="button" className="small" onClick={() => onOpenUrl(GITHUB)}>
-                    <Code size={16} /> GitHub
-                  </button>
-                </div>
-              </div>
-            </div>
-            <div className="fact">
-              <span className="fact-icon">
                 <Code size={20} />
               </span>
               <div>
                 <strong>Open source</strong>
                 <p>MIT license. Built on whisper.cpp and open speech models from their authors.</p>
-                <div className="actions">
-                  <button type="button" className="small" onClick={() => onOpenUrl(GITHUB)}>
-                    <Code size={16} /> GitHub
+                <p className="links">
+                  <button type="button" className="inline-link" onClick={() => onOpenUrl(GITHUB)}>
+                    GitHub
                   </button>
-                </div>
+                </p>
               </div>
             </div>
             <div className="fact">
@@ -137,50 +119,32 @@ export function AboutDialog(props: Props) {
                 )}
               </div>
             </div>
-            <div className="fact">
-              <span className="fact-icon">
-                <Heart size={20} />
-              </span>
-              <div>
-                <strong>Support wavetyper</strong>
-                <p>If it saves you time, a contribution helps me keep it maintained.</p>
-                <div className="actions">
-                  <button type="button" className="small" onClick={onSupport}>
-                    <Heart size={16} /> Support my work
-                  </button>
-                </div>
-              </div>
-            </div>
             <h3>Made by</h3>
             <ul className="people">
-              {PEOPLE.map(({ name, role, portrait, url }) => {
-                const card = (
-                  <>
-                    {portrait ? (
-                      <img className="avatar" src={portrait} alt="" width={48} height={48} />
-                    ) : (
-                      <span className="avatar">
-                        <User size={20} />
-                      </span>
-                    )}
-                    <span>
-                      <strong>{name}</strong>
-                      <small>{role}</small>
+              {PEOPLE.map((person) => (
+                <li key={person.name}>
+                  {person.portrait ? (
+                    <img className="avatar" src={person.portrait} alt="" width={48} height={48} />
+                  ) : (
+                    <span className="avatar">
+                      <User size={20} />
                     </span>
-                  </>
-                );
-                return (
-                  <li key={name}>
-                    {url ? (
-                      <button type="button" className="person" title={new URL(url).hostname} onClick={() => onOpenUrl(url)}>
-                        {card}
-                      </button>
-                    ) : (
-                      <div className="person">{card}</div>
+                  )}
+                  <div>
+                    <strong>{person.name}</strong>
+                    <p>{person.role}</p>
+                    {person.links.length > 0 && (
+                      <p className="links">
+                        {person.links.map((link) => (
+                          <button key={link.url} type="button" className="inline-link" onClick={() => onOpenUrl(link.url)}>
+                            {link.label}
+                          </button>
+                        ))}
+                      </p>
                     )}
-                  </li>
-                );
-              })}
+                  </div>
+                </li>
+              ))}
             </ul>
           </section>
           {FEATURES.updates && (
@@ -200,7 +164,7 @@ export function AboutDialog(props: Props) {
         </div>
         <footer className="modal-foot about-foot">
           <span className="muted">
-            © {YEAR} {AUTHOR} · MIT License{v && ` · Version ${v}`}
+            © {YEAR} {COMPANY} · MIT License{v && ` · Version ${v}`}
             {versionError && <span role="alert"> · {versionError}</span>}
           </span>
           {import.meta.env.DEV && props.onDev && (

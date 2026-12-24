@@ -10,7 +10,6 @@ import { ModelDetails, ModelsDialog } from "./components/ModelsPanel";
 import { Note } from "./components/Note";
 import { RerunDialog, type RerunChoice } from "./components/RerunDialog";
 import { ResultView } from "./components/ResultView";
-import { SupportDialog } from "./components/SupportDialog";
 import { RunView } from "./components/RunView";
 import { SettingsBar, type SpeakerFix } from "./components/SettingsBar";
 import { SetupProgress } from "./components/SetupProgress";
@@ -23,7 +22,6 @@ import { WebSetup } from "./components/WebSetup";
 import { bytes, capitalize, duration, gib, titleOf, wholeGb } from "./lib/format";
 import { DEVICE, FEATURES, getBackend, type Backend } from "./lib/ipc";
 import { idle, reduce, startError, type StartError } from "./lib/run";
-import { DONATE } from "./lib/about";
 import { loadPro, usePro } from "./lib/pro";
 import { EXPORT_NAMES } from "./lib/transcript";
 import { desktopPlatform, INSTALLERS, type Platform } from "./lib/desktop";
@@ -33,7 +31,6 @@ import { measuredSpeed } from "./lib/pace";
 import { loadSettings, saveSettings, settingsLoadError } from "./lib/settings";
 
 const DevErrors = import.meta.env.DEV ? lazy(() => import("./components/DevErrors")) : null;
-import { askedForSupport, countFromHistory, countOne, shouldAskForSupport } from "./lib/support";
 import { colorsOf, parseTranscript, withTimes, type Transcript } from "./lib/transcript";
 import { applyTheme } from "./lib/theme";
 import { quietCheckAllowed, RECHECK_MS, releasePage, topBarLabel, type UpdateState } from "./lib/update";
@@ -96,7 +93,7 @@ export default function App() {
   const settingsAtStart = useRef(settings);
   const [notices, setNotices] = useState<Notice[]>(settingsLoadError ? [{ id: 0, kind: "error", text: settingsLoadError }] : []);
   const noticeId = useRef(1);
-  const [panel, setPanel] = useState<"models" | "about" | "support" | "compare" | "download" | "dev" | null>(null);
+  const [panel, setPanel] = useState<"models" | "about" | "compare" | "download" | "dev" | null>(null);
   const [installer, setInstaller] = useState<Platform | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyError, setHistoryError] = useState<string | null>(null);
@@ -230,12 +227,6 @@ export default function App() {
     };
     const onKey = (e: KeyboardEvent) => {
       root.dataset.input = "keyboard";
-      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.code === "KeyS") {
-        e.preventDefault();
-        setHistoryOpen(false);
-        setPanel("support");
-        return;
-      }
       if (import.meta.env.DEV && (e.metaKey || e.ctrlKey) && e.shiftKey && e.code === "KeyE") {
         e.preventDefault();
         setHistoryOpen(false);
@@ -404,10 +395,7 @@ export default function App() {
       void b.modelsFolder().then(setFolder).catch((error) => reportError("Could not find the models folder", error));
       void b.speakerDetection().then(setDetections).catch((error) => reportError("Could not load speaker detection", error));
       void b.listLanguages().then(setLanguages).catch((error) => reportError("Could not load languages", error));
-      void b.listHistory().then((entries) => {
-        setHistory(entries);
-        setSettings((s) => countFromHistory(s, entries));
-      }).catch((error) => reportError("Could not load history", error));
+      void b.listHistory().then(setHistory).catch((error) => reportError("Could not load history", error));
       if (settingsAtStart.current.checkUpdates && FEATURES.updates) void checkUpdate(true);
       if (import.meta.env.MODE === "web") void import("./lib/web/backend").then((m) => m.unsupported()).then((p) => active && setProblem(p));
       void b.autorun().then((audio) => {
@@ -614,10 +602,6 @@ export default function App() {
   }, [run.status]);
 
   useEffect(() => {
-    if (run.status === "done" && !run.opened) setSettings(countOne);
-  }, [run.status, run.opened]);
-
-  useEffect(() => {
     if (run.status !== "done" || run.opened || !run.result) return;
     backend.current
       ?.transcriptHash(run.result.file)
@@ -718,21 +702,6 @@ export default function App() {
     await saving.current;
     if (entry) openRerun(file && editedFile.current === file ? { ...entry, edited: true } : entry, options);
     else setResultError("This transcript is not in the history, so its settings are unknown.");
-  };
-
-  useEffect(() => {
-    if (import.meta.env.DEV) return;
-    if (run.status !== "done" || run.opened || panel !== null || !shouldAskForSupport(settings)) return;
-    const t = setTimeout(() => {
-      setSettings(askedForSupport);
-      setPanel("support");
-    }, 1200);
-    return () => clearTimeout(t);
-  }, [run.status, panel, settings]);
-
-  const support = () => {
-    setSettings((s) => ({ ...s, supported: true }));
-    openUrl(DONATE);
   };
 
   const choose = async () => {
@@ -1825,7 +1794,6 @@ export default function App() {
           onInstallUpdate={(v) => void installUpdate(v)}
           onOpenUrl={openUrl}
           onDesktop={compareDesktop}
-          onSupport={support}
           onDev={DevErrors ? () => setPanel("dev") : undefined}
           onClose={closePanel}
         />
@@ -1838,16 +1806,6 @@ export default function App() {
       {pro && <pro.Dialogs onOpenUrl={openUrl} />}
       {panel === "compare" && <CompareDialog onDownload={getDesktop} onClose={closePanel} />}
       {panel === "download" && <DownloadDialog platform={installer} onDownload={downloadDesktop} onClose={closePanel} />}
-      {panel === "support" && (
-        <SupportDialog
-          onSupport={() => {
-            support();
-            closePanel();
-          }}
-          onOpenUrl={openUrl}
-          onClose={closePanel}
-        />
-      )}
       {!FEATURES.lite && <HistoryDrawer
         open={historyOpen}
         entries={shownHistory}

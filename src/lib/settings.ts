@@ -10,9 +10,6 @@ export type Settings = {
   speakers: string;
   speakerPrecision: "standard" | "fast";
   theme: Theme;
-  transcribed: number | null;
-  supportAskedAt: number | null;
-  supported: boolean;
   checkUpdates: boolean;
   setup: Setup | null;
   showDetails: boolean;
@@ -31,9 +28,6 @@ export const DEFAULTS: Settings = {
   speakers: "off",
   speakerPrecision: "standard",
   theme: "system",
-  transcribed: null,
-  supportAskedAt: null,
-  supported: false,
   checkUpdates: true,
   setup: null,
   showDetails: false,

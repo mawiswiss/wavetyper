@@ -1,4 +1,4 @@
-/* About, update, support, transcribe again, compare and download dialogs */
+/* About, update, transcribe again, compare and download dialogs */
 
 .about-button {
   margin-left: var(--space-1);
@@ -222,58 +222,35 @@
   margin-top: var(--space-2);
 }
 
+.about-part .links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+}
+
 .people {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.people .person {
+.people li {
   display: flex;
-  align-items: center;
-  justify-content: flex-start;
+  align-items: flex-start;
   gap: var(--space-2);
-  max-width: 100%;
-  height: auto;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font-size: inherit;
-  font-weight: var(--font-weight-regular);
-  text-align: left;
-  white-space: normal;
+  min-width: 0;
 }
 
-.person strong,
-.person small {
-  display: block;
-}
-
-.person strong {
+.people strong {
   font-weight: var(--font-weight-semibold);
 }
 
-.person small {
+.people p {
   color: var(--ink-muted);
   font-size: var(--font-size-small);
-}
-
-.people button.person:active:not(:disabled) {
-  background: none;
-}
-
-@media (hover: hover) {
-  .people button.person:hover:not(:disabled) {
-    background: none;
-  }
-
-  button.person:hover strong {
-    color: var(--pine);
-  }
 }
 
 .people .avatar {
@@ -369,7 +346,7 @@
   line-height: var(--font-line-height-app-caption);
 }
 
-.modal.support {
+.modal.centered {
   width: min(400px, 100%);
   align-items: center;
   gap: var(--space-2);
@@ -387,7 +364,7 @@
 }
 
 @media (max-width: 640px) {
-  .modal.support,
+  .modal.centered,
   .modal.compare {
     padding: var(--space-3);
   }
@@ -485,29 +462,10 @@
   gap: var(--space-1);
 }
 
-.modal.support h2 {
+.modal.centered h2 {
   margin-top: var(--space-1);
 }
 
-.sign-off {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
-  margin-top: var(--space-1);
-  font-size: var(--font-size-small);
-}
-
-.sign-off .avatar {
-  width: 88px;
-  height: 88px;
-  margin: var(--space-1) 0;
-  border: 1px solid var(--edge);
-  border-radius: var(--radius-full);
-  object-fit: cover;
-}
-
-.sign-off .faint,
 .modal.download .faint,
 .download-choices .faint {
   color: var(--ink-muted);
@@ -515,11 +473,7 @@
   line-height: var(--font-line-height-app-caption);
 }
 
-.sign-off .inline-link {
-  font-size: var(--font-size-app-caption);
-}
-
-.modal.support .actions {
+.modal.centered .actions {
   justify-content: center;
   margin-top: var(--space-2);
 }
