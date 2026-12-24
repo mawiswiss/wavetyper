@@ -1,4 +1,4 @@
-/* About, update, support, transcribe again, compare and download dialogs */
+/* About, update, transcribe again, compare and download dialogs */
 
 .about-button {
   margin-left: var(--space-1);
@@ -218,6 +218,55 @@
   margin-top: var(--space-2);
 }
 
+.about-part * + h3 {
+  margin-top: var(--space-2);
+}
+
+.about-part .links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+}
+
+.people {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.people li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.people strong {
+  font-weight: var(--font-weight-semibold);
+}
+
+.people p {
+  color: var(--ink-muted);
+  font-size: var(--font-size-small);
+}
+
+.people .avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  box-sizing: border-box;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-full);
+  background: var(--pine-soft);
+  color: var(--pine);
+  object-fit: cover;
+}
+
 .about-foot {
   justify-content: flex-start;
 }
@@ -297,7 +346,7 @@
   line-height: var(--font-line-height-app-caption);
 }
 
-.modal.support {
+.modal.centered {
   width: min(400px, 100%);
   align-items: center;
   gap: var(--space-2);
@@ -315,7 +364,7 @@
 }
 
 @media (max-width: 640px) {
-  .modal.support,
+  .modal.centered,
   .modal.compare {
     padding: var(--space-3);
   }
@@ -413,29 +462,10 @@
   gap: var(--space-1);
 }
 
-.modal.support h2 {
+.modal.centered h2 {
   margin-top: var(--space-1);
 }
 
-.sign-off {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
-  margin-top: var(--space-1);
-  font-size: var(--font-size-small);
-}
-
-.sign-off .avatar {
-  width: 88px;
-  height: 88px;
-  margin: var(--space-1) 0;
-  border: 1px solid var(--edge);
-  border-radius: var(--radius-full);
-  object-fit: cover;
-}
-
-.sign-off .faint,
 .modal.download .faint,
 .download-choices .faint {
   color: var(--ink-muted);
@@ -443,11 +473,7 @@
   line-height: var(--font-line-height-app-caption);
 }
 
-.sign-off .inline-link {
-  font-size: var(--font-size-app-caption);
-}
-
-.modal.support .actions {
+.modal.centered .actions {
   justify-content: center;
   margin-top: var(--space-2);
 }

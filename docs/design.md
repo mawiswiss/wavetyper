@@ -316,7 +316,9 @@ because progress reporting and other work are outside those stages.
   also renames `~/Library/WebKit/tlansclaib`. An upgrade from any tlansclaib
   release keeps the settings this way, without a release in between. On
   Windows, `windows/hooks.nsh` runs the old installation's uninstaller
-  silently before installing, which keeps the app data. On macOS an in-app
+  silently before installing, which keeps the app data. The installer
+  remembers its folder under the publisher's name, so the same file also takes
+  over the folder saved under the former publisher, `marcwieland`. On macOS an in-app
   update swaps the new contents into the old bundle, `tlansclaib.app`. When
   that app quits, it renames itself to `wavetyper.app`, unless that name is
   taken or the folder is not writable. The browser version keeps its storage
@@ -364,8 +366,10 @@ top bar picks one.
   screen it leads with "New transcription", filled in `pine`, which clears the
   result, a staged file or the recorder and shows the drop zone. It waits while
   a run or a recording is going. About lists the
-  features, led by the statement that nothing leaves the computer, then who
-  makes the app, the licence, the systems and how to support it.
+  features, led by the statement that nothing leaves the computer, then the
+  licence, the systems and, below them in the same column, "Made by" with the
+  people behind the app, their role and plain text links (`PEOPLE` in
+  `lib/about.ts`). Its last line names the company that owns it, without a link.
 - Updates have their own card in About, under the features
   (`UpdateSection.tsx`): the installed version and "Check for updates", then
   "Version X is available" with "Update and restart" and "What's new", which
@@ -735,16 +739,6 @@ before 1.0, then "Get Pro features", or "wavetyper Pro" with the licensee. A
 click opens the licence dialog: a note that Pro is in the works, the Pro
 features with "Get Pro" and "Enter key", or the details with "Remove". Without
 the module that side stays empty.
-
-### Support
-
-After the tenth finished transcription, a small dialog thanks the user and
-asks for support. "Support my work" opens the Stripe donation page, "No,
-thanks" closes it, and it asks again after every 25 more. One click on
-"Support my work", here or in the About dialog, stops it for good. The counts
-live in the settings and start from the finished transcripts already in the
-history (`lib/support.ts`). ⌘⇧S on macOS or Ctrl+Shift+S on Windows and
-Linux opens it at any time, for testing.
 
 ## Later
 

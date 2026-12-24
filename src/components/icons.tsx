@@ -115,12 +115,6 @@ export const User = (p: Props) => (
   </Icon>
 );
 
-export const Heart = (p: Props) => (
-  <Icon {...p}>
-    <path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z" />
-  </Icon>
-);
-
 export const Code = (p: Props) => (
   <Icon {...p}>
     <path d="M9 8l-4.5 4L9 16M15 8l4.5 4-4.5 4" />
