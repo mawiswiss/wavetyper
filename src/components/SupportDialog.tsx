@@ -18,7 +18,7 @@ export function SupportDialog({ onSupport, onOpenUrl, onClose }: Props) {
         </p>
         <div className="sign-off">
           <img className="avatar" src={portrait} alt="" width={88} height={88} />
-          <span className="faint">{AUTHOR}, indie developer</span>
+          <span className="faint">{AUTHOR}, indie-developer</span>
           <button type="button" className="inline-link" onClick={() => onOpenUrl(WEBSITE)}>
             {new URL(WEBSITE).host}
           </button>

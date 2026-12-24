@@ -98,7 +98,7 @@ export function AboutDialog(props: Props) {
                 <User size={20} />
               </span>
               <div>
-                <strong>Made by an indie developer</strong>
+                <strong>Made by an indie-developer</strong>
                 <p>{AUTHOR} builds and maintains wavetyper independently.</p>
                 <div className="actions">
                   <button type="button" className="small" onClick={() => onOpenUrl(WEBSITE)}>
