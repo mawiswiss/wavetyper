@@ -1745,7 +1745,9 @@ export default function App() {
         )}
         <div className="stage">{main()}</div>
       </main>
-      <SystemBar stats={stats} running={running} onCredit={() => setPanel("support")} />
+      <SystemBar stats={stats} running={running}>
+        {pro && <pro.Licence />}
+      </SystemBar>
       {panel === "models" && FEATURES.lite && (
         <ModelsDialog error={null} narrow subtitle="The model runs in this browser. Recordings are never uploaded." onClose={closePanel}>
           {webSetup("dialog")}

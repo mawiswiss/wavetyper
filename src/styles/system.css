@@ -43,24 +43,17 @@
   line-height: var(--font-line-height-app-caption);
 }
 
-@media (max-width: 900px) {
-  .credit-more {
-    display: none;
-  }
-}
-
 @media (max-width: 480px) {
   .system {
     gap: var(--space-3);
   }
 
-  .system .meter,
-  .system button.credit {
+  .system .meter {
     display: none;
   }
 }
 
-button.credit {
+button.system-link {
   display: block;
   min-width: 0;
   overflow: hidden;
@@ -78,13 +71,13 @@ button.credit {
   font-weight: var(--font-weight-regular);
 }
 
-button.credit:active:not(:disabled) {
+button.system-link:active:not(:disabled) {
   background: transparent;
   color: var(--ink);
 }
 
 @media (hover: hover) {
-  button.credit:hover:not(:disabled) {
+  button.system-link:hover:not(:disabled) {
     background: transparent;
     color: var(--ink);
   }

@@ -31,10 +31,11 @@ export type RecorderProps = {
 export type ProModule = {
   /** Empty where Pro cannot be unlocked, such as on phones or in a build without the pro feature. */
   formats(): Promise<ProFormat[]>;
-  /** Saves the export and returns its path, or opens Get Pro when locked and returns null. */
+  /** Saves the export and returns its path, or opens the licence dialog when locked and returns null. */
   exportAs(format: string, job: ExportJob): Promise<string | null>;
   beforeUpdate(version: string): Promise<void>;
-  About: ComponentType<{ onOpenUrl: (url: string) => void }>;
+  /** Shown in the footer. It renders nothing where Pro is neither offered nor planned. */
+  Licence: ComponentType;
   /** Mounted once, it shows Pro's own dialogs. */
   Dialogs: ComponentType<{ onOpenUrl: (url: string) => void }>;
   /** Shown on the drop zone. It renders nothing where recording is not offered. */
