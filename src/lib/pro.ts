@@ -36,6 +36,8 @@ export type ProModule = {
   beforeUpdate(version: string): Promise<void>;
   /** Shown in the footer. It renders nothing where Pro is neither offered nor planned. */
   Licence: ComponentType;
+  /** Shown in the header of About. `onOpen` runs before it opens the licence dialog. It renders nothing where `Licence` does not. */
+  LicenceNote: ComponentType<{ onOpen: () => void }>;
   /** Mounted once, it shows Pro's own dialogs. */
   Dialogs: ComponentType<{ onOpenUrl: (url: string) => void }>;
   /** Shown on the drop zone. It renders nothing where recording is not offered. */

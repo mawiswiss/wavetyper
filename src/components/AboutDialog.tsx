@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { COMPANY, GITHUB, PEOPLE, YEAR } from "../lib/about";
+import { COMPANY, GITHUB, HOMEPAGE, PEOPLE, YEAR } from "../lib/about";
 import { DEVICE, FEATURES } from "../lib/ipc";
+import { usePro } from "../lib/pro";
 import type { UpdateState } from "../lib/update";
-import { Check, Close, Code, Mark, Monitor, User } from "./icons";
+import { Check, Close, Code, Globe, Mark, Monitor, User } from "./icons";
 import { UpdateSection } from "./UpdateSection";
 
 type Props = {
@@ -49,6 +50,7 @@ const LIST = FEATURES.lite
 
 export function AboutDialog(props: Props) {
   const { version, onOpenUrl, onDesktop, onClose } = props;
+  const pro = usePro();
   const [v, setV] = useState("");
   const [versionError, setVersionError] = useState<string | null>(null);
   useEffect(() => {
@@ -63,6 +65,7 @@ export function AboutDialog(props: Props) {
             <h2 id="about-title">{FEATURES.lite ? "wavetyper Lite" : "wavetyper"}</h2>
             <p className="muted">{FEATURES.lite ? "Private transcription in your browser" : FEATURES.mobile ? "Private transcription that works offline, on your phone" : "Private transcription that works offline"}</p>
           </div>
+          {pro && <pro.LicenceNote onOpen={onClose} />}
           <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
             <Close />
           </button>
@@ -96,11 +99,14 @@ export function AboutDialog(props: Props) {
               <div>
                 <strong>Open source</strong>
                 <p>MIT license. Built on whisper.cpp and open speech models from their authors.</p>
-                <p className="links">
-                  <button type="button" className="inline-link" onClick={() => onOpenUrl(GITHUB)}>
-                    GitHub
+                <div className="actions">
+                  <button type="button" className="small" onClick={() => onOpenUrl(GITHUB)}>
+                    <Code size={16} /> GitHub
                   </button>
-                </p>
+                  <button type="button" className="small" onClick={() => onOpenUrl(HOMEPAGE)}>
+                    <Globe size={16} /> wavetyper.com
+                  </button>
+                </div>
               </div>
             </div>
             <div className="fact">
@@ -131,17 +137,14 @@ export function AboutDialog(props: Props) {
                     </span>
                   )}
                   <div>
-                    <strong>{person.name}</strong>
-                    <p>{person.role}</p>
-                    {person.links.length > 0 && (
-                      <p className="links">
-                        {person.links.map((link) => (
-                          <button key={link.url} type="button" className="inline-link" onClick={() => onOpenUrl(link.url)}>
-                            {link.label}
-                          </button>
-                        ))}
-                      </p>
+                    {person.url ? (
+                      <button type="button" className="inline-link" title={new URL(person.url).hostname} onClick={() => onOpenUrl(person.url!)}>
+                        {person.name}
+                      </button>
+                    ) : (
+                      <strong>{person.name}</strong>
                     )}
+                    <p>{person.role}</p>
                   </div>
                 </li>
               ))}
