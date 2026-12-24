@@ -147,10 +147,7 @@ pnpm tauri dev
 MIT, see [LICENSE](LICENSE). Each model keeps its own licence, shown in the
 app next to the model.
 
-## Support
+## Who makes it
 
-wavetyper is an independent project. I build it in my own time, with no
-company behind it, and it stays free, without ads or a subscription. If it
-saves you time, a contribution helps me keep it maintained and improving.
-
-[Support my work](https://donate.stripe.com/dRm14ne1O4In7b82t28AE00)
+[Marc Wieland](https://marcwieland.name) builds wavetyper and Milu designs it.
+MaWi Horizons LLC publishes it.
