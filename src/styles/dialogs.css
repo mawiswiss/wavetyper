@@ -231,34 +231,49 @@
   list-style: none;
 }
 
-.people li {
+.people .person {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: var(--space-2);
-  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: inherit;
+  font-weight: var(--font-weight-regular);
+  text-align: left;
+  white-space: normal;
 }
 
-.people strong {
+.person strong,
+.person small {
+  display: block;
+}
+
+.person strong {
   font-weight: var(--font-weight-semibold);
 }
 
-.people .inline-link {
-  color: var(--ink);
-  text-decoration: underline;
-  text-decoration-color: var(--ink-muted);
-  text-underline-offset: 2px;
+.person small {
+  color: var(--ink-muted);
+  font-size: var(--font-size-small);
+}
+
+.people button.person:active:not(:disabled) {
+  background: none;
 }
 
 @media (hover: hover) {
-  .people .inline-link:hover:not(:disabled) {
-    color: var(--pine);
-    text-decoration-color: currentcolor;
+  .people button.person:hover:not(:disabled) {
+    background: none;
   }
-}
 
-.people p {
-  color: var(--ink-muted);
-  font-size: var(--font-size-small);
+  button.person:hover strong {
+    color: var(--pine);
+  }
 }
 
 .people .avatar {

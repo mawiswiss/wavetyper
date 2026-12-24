@@ -149,5 +149,6 @@ app next to the model.
 
 ## Who makes it
 
-[Marc Wieland](https://marcwieland.name) builds wavetyper and Milu designs it.
+[Marc Wieland](https://marcwieland.name) builds wavetyper. Miluska Villegas does
+the marketing and design.
 MaWi Horizons LLC publishes it.
