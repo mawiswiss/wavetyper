@@ -344,8 +344,11 @@ top bar picks one.
   view takes the place of the drop zone and the settings row. See "Setup".
 - The top bar holds the app name with "Offline processing", "History",
   "Models", the appearance switch and the About dialog. About lists the
-  features, led by the statement that nothing leaves the computer, then who
-  makes the app, the licence, the systems and how to support it.
+  features, led by the statement that nothing leaves the computer, then the
+  licence, the systems, how to support it and, below them in the same column,
+  "Made by" with the people behind the app and their role (`PEOPLE` in
+  `lib/about.ts`). The whole entry opens the person's page when there is one,
+  and looks the same when not.
 - Updates have their own card in About, under the features
   (`UpdateSection.tsx`): the installed version and "Check for updates", then
   "Version X is available" with "Update and restart" and "What's new", which

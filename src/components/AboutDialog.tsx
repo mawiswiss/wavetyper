@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { AUTHOR, GITHUB, WEBSITE, YEAR } from "../lib/about";
+import { AUTHOR, GITHUB, PEOPLE, YEAR } from "../lib/about";
 import { DEVICE, FEATURES } from "../lib/ipc";
 import { usePro } from "../lib/pro";
 import type { UpdateState } from "../lib/update";
-import { Check, Close, Code, Globe, Heart, Mark, Monitor, User } from "./icons";
+import { Check, Close, Code, Heart, Mark, Monitor, User } from "./icons";
 import { UpdateSection } from "./UpdateSection";
 
 type Props = {
@@ -94,28 +94,16 @@ export function AboutDialog(props: Props) {
             <h3>About the app</h3>
             <div className="fact">
               <span className="fact-icon">
-                <User size={20} />
-              </span>
-              <div>
-                <strong>Made by an indie developer</strong>
-                <p>{AUTHOR} builds and maintains wavetyper independently.</p>
-                <div className="actions">
-                  <button type="button" className="small" onClick={() => onOpenUrl(WEBSITE)}>
-                    <Globe size={16} /> Website
-                  </button>
-                  <button type="button" className="small" onClick={() => onOpenUrl(GITHUB)}>
-                    <Code size={16} /> GitHub
-                  </button>
-                </div>
-              </div>
-            </div>
-            <div className="fact">
-              <span className="fact-icon">
                 <Code size={20} />
               </span>
               <div>
                 <strong>Open source</strong>
                 <p>MIT license. Built on whisper.cpp and open speech models from their authors.</p>
+                <div className="actions">
+                  <button type="button" className="small" onClick={() => onOpenUrl(GITHUB)}>
+                    <Code size={16} /> GitHub
+                  </button>
+                </div>
               </div>
             </div>
             <div className="fact">
@@ -149,6 +137,37 @@ export function AboutDialog(props: Props) {
                 </div>
               </div>
             </div>
+            <h3>Made by</h3>
+            <ul className="people">
+              {PEOPLE.map(({ name, role, portrait, url }) => {
+                const card = (
+                  <>
+                    {portrait ? (
+                      <img className="avatar" src={portrait} alt="" width={48} height={48} />
+                    ) : (
+                      <span className="avatar">
+                        <User size={20} />
+                      </span>
+                    )}
+                    <span>
+                      <strong>{name}</strong>
+                      <small>{role}</small>
+                    </span>
+                  </>
+                );
+                return (
+                  <li key={name}>
+                    {url ? (
+                      <button type="button" className="person" title={new URL(url).hostname} onClick={() => onOpenUrl(url)}>
+                        {card}
+                      </button>
+                    ) : (
+                      <div className="person">{card}</div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
           </section>
           {FEATURES.updates && (
           <UpdateSection

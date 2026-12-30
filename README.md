@@ -147,6 +147,11 @@ pnpm tauri dev
 MIT, see [LICENSE](LICENSE). Each model keeps its own licence, shown in the
 app next to the model.
 
+## Who makes it
+
+[Marc Wieland](https://marcwieland.name) builds wavetyper. Miluska Villegas does
+the marketing and design.
+
 ## Support
 
 wavetyper is an independent project. I build it in my own time, with no
