@@ -5845,7 +5845,7 @@ dependencies = [
 
 [[package]]
 name = "wavetyper"
-version = "0.5.1"
+version = "0.5.2"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -5886,7 +5886,7 @@ dependencies = [
 
 [[package]]
 name = "wavetyper-engine"
-version = "0.5.1"
+version = "0.5.2"
 dependencies = [
  "anyhow",
  "clap",
@@ -5907,7 +5907,7 @@ dependencies = [
 
 [[package]]
 name = "wavetyper-engine-wasm"
-version = "0.5.1"
+version = "0.5.2"
 dependencies = [
  "wavetyper-engine",
 ]

@@ -4,6 +4,12 @@ All notable changes to wavetyper. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.2] - 2026-12-30
+
+### Fixed
+
+- About credits both people behind wavetyper, Marc Wieland and Miluska Villegas, with a portrait and their role (about, ba07c81)
+
 ## [0.5.1] - 2026-11-17
 
 ### Fixed
@@ -192,6 +198,7 @@ All notable changes to wavetyper. The format follows
 - Play, search and correct transcripts in a redesigned window (ui, be70525)
 - App icon (app, 0c9a0c4)
 
+[0.5.2]: https://github.com/mawiswiss/wavetyper/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/mawiswiss/wavetyper/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/mawiswiss/wavetyper/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/mawiswiss/wavetyper/compare/v0.3.3...v0.4.0
