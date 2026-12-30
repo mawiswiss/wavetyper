@@ -183,7 +183,7 @@ impl Engine {
             for token in (0..segment.n_tokens()).filter_map(|i| segment.get_token(i)) {
                 if token.token_id() < eot {
                     let at = token.token_data().t_dtw;
-                    tokens.push((token.to_bytes()?.to_vec(), (at >= 0).then(|| at as f64 / 100.0)));
+                    tokens.push((token.to_bytes()?.to_vec(), (at >= 0).then_some(at as f64 / 100.0)));
                 }
             }
             let piece = segment.to_str_lossy()?;
